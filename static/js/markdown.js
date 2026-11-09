@@ -63,8 +63,19 @@ function codeLangOf(block) {
     return m ? m[1].toLowerCase() : '';
 }
 
-// 渲染 Markdown 到指定元素，并对代码块做语法高亮
-function renderMarkdownInto(el, text) {
+// 渲染 Markdown 到指定元素，并对代码块做语法高亮。
+// opts.incremental === true 时走「块级增量」路径（编辑器实时预览用）：
+// 全文 innerHTML 重建要 40ms 上下（DOM 解析 + 三百多个块的重排），
+// 而打字时真正变的通常只有光标所在的那一个块。
+function renderMarkdownInto(el, text, opts) {
+    if (opts && opts.incremental && el._blockKeys && el._blockKeys.length) {
+        if (renderMarkdownIncremental(el, text)) return;
+    }
+    renderMarkdownFull(el, text);
+}
+
+// 全量重建（首次渲染、结构大改、增量路径判定不可靠时）
+function renderMarkdownFull(el, text) {
     // 只词法一次：marked.parse 内部就是 lexer + parser，而 attachSourceOffsets
     // 还要再词法一遍拿 token —— 长文里这等于把整篇文档解析两遍。
     // 这里手动拆开，token 复用给偏移标注。
@@ -81,26 +92,123 @@ function renderMarkdownInto(el, text) {
 
     if (window.hljs) {
         el.querySelectorAll('pre code').forEach((block) => {
-            // Mermaid 交给图表渲染，不做代码高亮
-            if (block.classList.contains('language-mermaid') || block.classList.contains('lang-mermaid')) return;
-            // 有明确语言标记走缓存；没有标记的交给 highlightElement 自动识别
-            // （这类块很少见，且自动识别结果不适合按源码缓存复用）
-            const lang = codeLangOf(block);
-            if (lang && hljs.getLanguage(lang)) {
-                const cached = highlightToHtml(block.textContent, lang);
-                if (cached != null) {
-                    block.innerHTML = cached;
-                    block.classList.add('hljs');
-                    block.dataset.highlighted = 'yes';
-                    return;
-                }
-            }
-            hljs.highlightElement(block);
+            highlightCodeElement(block);
         });
     }
     attachHeadingIds(el);
     attachSourceOffsets(el, text, tokens);
+    // 记下每个顶层块的身份（token.raw），供下次增量渲染判断哪些块没变
+    el._blockKeys = tokens ? tokenKeys(tokens) : null;
+    el._textLen = text.length;
     renderMermaidIn(el);
+}
+
+// 代码块高亮（有语言标记走记忆化；没有标记交给 highlightElement 自动识别）
+function highlightCodeElement(block) {
+    // Mermaid 交给图表渲染，不做代码高亮
+    if (block.classList.contains('language-mermaid') || block.classList.contains('lang-mermaid')) return;
+    const lang = codeLangOf(block);
+    if (lang && hljs.getLanguage(lang)) {
+        const cached = highlightToHtml(block.textContent, lang);
+        if (cached != null) {
+            block.innerHTML = cached;
+            block.classList.add('hljs');
+            block.dataset.highlighted = 'yes';
+            return;
+        }
+    }
+    hljs.highlightElement(block);
+}
+
+// 参与渲染的顶层 token 序列（space 只产出空白文本，不对应元素）
+function tokenBlocks(tokens) {
+    return tokens.filter((t) => t.type !== 'space' && t.raw);
+}
+
+function tokenKeys(tokens) {
+    return tokenBlocks(tokens).map((t) => t.raw);
+}
+
+// ===== 块级增量渲染 =====
+// 核心假设（与 attachSourceOffsets 一致）：第 i 个非 space token 对应第 i 个顶层元素。
+// 于是「块的身份」就是 token.raw —— raw 没变，渲染结果必然逐字节相同，
+// 节点可以原样留下；只有 raw 变了的块才需要重新净化 + 替换。
+// ⚠️ 任何对不上号的情况（token 数与元素数不等、出现裸文本节点、净化失败）
+//    一律返回 false 交给全量重建，绝不在预览里留下半新半旧的结构。
+function renderMarkdownIncremental(el, text) {
+    let tokens;
+    let html;
+    try {
+        tokens = marked.lexer(text);
+        html = marked.parser(tokens);
+    } catch (e) {
+        return false;
+    }
+
+    const blocks = tokenBlocks(tokens);
+    if (!blocks.length) return false;
+    if (el.children.length !== blocks.length) return false;
+
+    const tpl = document.createElement('template');
+    tpl.innerHTML = html;
+
+    // 收集顶层元素；遇到「非空白的裸文本节点」说明 marked 输出了不在元素里的内容，退回全量
+    const fresh = [];
+    for (let n = tpl.content.firstChild; n; n = n.nextSibling) {
+        if (n.nodeType === 1) fresh.push(n);
+        else if (n.nodeType === 3 && n.nodeValue.trim()) return false;
+    }
+    if (fresh.length !== blocks.length) return false;
+
+    const oldKeys = el._blockKeys;
+    const prevLen = el._textLen;
+    const keys = new Array(blocks.length);
+    const changed = [];
+
+    for (let i = 0; i < blocks.length; i++) {
+        const key = blocks[i].raw;
+        keys[i] = key;
+        if (oldKeys[i] === key) continue;   // 这一块没变：DOM 节点、高亮、id 全部原样留着
+
+        const clean = sanitizeBlockNode(fresh[i]);
+        if (!clean) return false;
+        changed.push(i);
+        el.children[i].replaceWith(clean);
+    }
+
+    el._blockKeys = keys;
+    el._textLen = text.length;
+    // 正文块一个都没变：但空白 token 可能变过（多敲一个空行也会让后面所有块的偏移右移），
+    // 所以只有「长度也没变」才能直接收工，否则仍要重新标注一遍偏移。
+    if (!changed.length && text.length === prevLen) return true;
+
+    // 只有新换上的块需要重做后续处理：代码高亮、标题 id、源码偏移。
+    // 标题 id 与源码偏移是「全文相关」的量（同名标题去重、偏移随编辑右移），
+    // 但它们只写属性、不触发重排，全文过一遍是廉价的。
+    if (window.hljs) {
+        for (const i of changed) {
+            const node = el.children[i];
+            if (node.nodeType !== 1) continue;
+            const codes = node.tagName === 'PRE' && node.firstElementChild
+                ? [node.firstElementChild]
+                : node.querySelectorAll('pre code');
+            codes.forEach((block) => { if (block.tagName === 'CODE') highlightCodeElement(block); });
+        }
+    }
+    attachHeadingIds(el);
+    attachSourceOffsets(el, text, tokens);
+    renderMermaidIn(el);
+    return true;
+}
+
+// 把单个块级元素按 HTML 片段净化，返回新的元素节点
+function sanitizeBlockNode(node) {
+    try {
+        const frag = DOMPurify.sanitize(node.outerHTML, { RETURN_DOM_FRAGMENT: true });
+        return frag.firstElementChild;
+    } catch (e) {
+        return null;
+    }
 }
 
 // ===== Mermaid 图表支持 =====

@@ -798,13 +798,16 @@ function syncPreviewToCaret(aggressive) {
 //      输入框的文字是透明的（可见字形全部来自下层高亮层），高亮层一延迟，
 //      打出来的字就会「看不见」，所以它绝不能被推迟。
 //   ② 可以稍后 —— 右侧预览与左侧目录（marked 解析 + DOMPurify + 全量重建 DOM）。
-//      打字时眼睛看的是左边，预览晚 150ms 完全无感，却把 24ms+ 的全量渲染
+//      打字时眼睛看的是左边，预览晚 200ms 左右完全无感，却把整块重渲染
 //      从「每次击键」变成「停顿后一次」。
 // 除 input 之外的所有调用（载入文章、工具栏、撤销、导入…）仍走立即渲染。
-const PREVIEW_IDLE_MS = 150;
-// 连打不停的时候（每次击键间隔都小于 150ms）停顿永远不会到，预览就会一直不更新。
-// 兜底：距上次真正渲染超过这个时长就强制渲染一次，代价是极少数击键多花一次全量渲染。
-const PREVIEW_MAX_WAIT_MS = 600;
+// ⚠ 150ms 太短：中文输入法/正常打字节奏的停顿就在这个量级，等于每次停顿都渲染一次。
+const PREVIEW_IDLE_MS = 250;
+// 连打不停的时候（每次击键间隔都小于上面这个数）停顿永远不会到，预览就会一直不更新。
+// 兜底：距上次真正渲染超过这个时长就强制渲染一次。
+// ⚠ 这个值别调小：强制渲染是「在正在打字的一帧里插一次全量重建」，
+//   实测 3 万字时一次 40ms+，调成 600ms 时会形成每 0.6 秒一次的规律性卡顿。
+const PREVIEW_MAX_WAIT_MS = 1200;
 let previewRenderTimer = null;
 let previewRenderPending = false;
 let previewLastRenderAt = 0;
@@ -838,8 +841,12 @@ function renderPreviewNow(text) {
     if (!preview) return;
     if (!text.trim()) {
         preview.innerHTML = '<p class="empty-preview">暂无内容，开始输入以预览效果…</p>';
+        preview._blockKeys = null;   // 占位符不是 markdown 结构，清掉块身份，下次走全量
+        preview._textLen = 0;
     } else {
-        renderMarkdownInto(preview, text);
+        // incremental：只重渲染真的变了的块（长文打字时通常只有一个块），
+        // 结构对不上时函数内部会自动退回全量重建
+        renderMarkdownInto(preview, text, { incremental: true });
     }
     updateToc();
     syncPreviewToCaret(false);
@@ -847,12 +854,12 @@ function renderPreviewNow(text) {
 }
 
 function schedulePreviewRender() {
-    // 连打不停时的兜底：隔一会儿强制渲染一次，别让预览长时间停在旧内容上
-    if (Date.now() - previewLastRenderAt > PREVIEW_MAX_WAIT_MS) {
-        cancelPreviewRender();
-        renderPreviewNow(contentTextarea().value);
-        return;
-    }
+    // 连打不停时的兜底：停顿永远等不到（每次击键都把定时器重置），所以距上次真正渲染
+    // 超过 PREVIEW_MAX_WAIT_MS 就改用 0ms 立刻补一次。
+    // ⚠ 不要「就地同步渲染」：这一键的耗时是用户直接感知的延迟，塞进十几毫秒就是卡顿。
+    //   走 0ms 定时器 = 丢到本轮事件循环之后的独立任务里跑，渲染本身仍占一帧，
+    //   但那一帧是空闲帧，不会叠加在击键延迟上。
+    const overdue = Date.now() - previewLastRenderAt > PREVIEW_MAX_WAIT_MS;
     previewRenderPending = true;
     if (previewRenderTimer) clearTimeout(previewRenderTimer);
     previewRenderTimer = setTimeout(() => {
@@ -860,7 +867,7 @@ function schedulePreviewRender() {
         if (!previewRenderPending) return;
         previewRenderPending = false;
         renderPreviewNow(contentTextarea().value);
-    }, PREVIEW_IDLE_MS);
+    }, overdue ? 0 : PREVIEW_IDLE_MS);
 }
 
 function cancelPreviewRender() {
@@ -879,13 +886,35 @@ function flushPreviewRender() {
 }
 
 // 更新左下角的行数 / 字数 / 词数统计
+// ⚠ 必须单遍扫描：旧写法 split('\n') + replace(/\s/g) + split(/\s+/) 在 3 万字长文里
+//   每次击键都要造三个三万字级的临时字符串，A/B 实测光这一项就占 2.4ms/键（多为 GC）。
+//   口径与旧实现逐项对齐：空白字符集合同 JS 的 \s（含全角空格 U+3000）。
+function isSpaceCode(c) {
+    return (c >= 9 && c <= 13) || c === 32 || c === 0xa0 || c === 0x1680
+        || (c >= 0x2000 && c <= 0x200a) || c === 0x2028 || c === 0x2029
+        || c === 0x202f || c === 0x205f || c === 0x3000 || c === 0xfeff;
+}
+
 function updateStats(text) {
     const statsEl = document.getElementById('editorStats');
     if (!statsEl) return;
 
-    const lines = text === '' ? 0 : text.split('\n').length;
-    const chars = text.replace(/\s/g, '').length;
-    const words = text.trim() === '' ? 0 : text.trim().split(/\s+/).length;
+    let lines = 0;
+    let chars = 0;
+    let words = 0;
+    let inWord = false;
+    for (let i = 0; i < text.length; i++) {
+        const c = text.charCodeAt(i);
+        if (isSpaceCode(c)) {
+            if (c === 10) lines++;
+            if (inWord) { words++; inWord = false; }
+        } else {
+            chars++;
+            inWord = true;
+        }
+    }
+    if (inWord) words++;
+    if (text.length) lines++;
 
     statsEl.textContent = `行数 ${lines} · 字数 ${chars} · 词数 ${words}`;
 }
