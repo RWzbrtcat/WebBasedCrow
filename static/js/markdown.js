@@ -29,18 +29,77 @@ function renderMarkdown(text) {
     return DOMPurify.sanitize(html);
 }
 
+// ===== 代码块高亮的记忆化 =====
+// 编辑器每敲一个键都会重建预览，如果每次都把全文所有代码块重新 highlight，
+// 一篇 3 万字、40 个代码块的长文光这一项就是 10ms+/键（左右两栏各算一遍 ⇒ 双倍）。
+// 但打字时真正变动的通常只有一个块、甚至零个块（改正文时）。
+// 这里按「语言 + 源码」缓存高亮结果：改正文时 100% 命中，改代码时也只重算那一块。
+// 编辑器左栏（editor.js 的 highlightCode）用的是另一份缓存，两边键格式一致、互不影响。
+const hlCache = new Map();
+const HL_CACHE_LIMIT = 300;
+
+function highlightToHtml(code, lang) {
+    const key = lang + '\u0000' + code;
+    const hit = hlCache.get(key);
+    if (hit !== undefined) return hit;
+
+    let html = null;
+    try {
+        html = hljs.highlight(code, { language: lang }).value;
+    } catch (e) {
+        html = null;
+    }
+    if (html == null) return null;
+
+    // 简单容量控制：超过上限整体清空。缓存只是加速手段，清空不会影响正确性。
+    if (hlCache.size > HL_CACHE_LIMIT) hlCache.clear();
+    hlCache.set(key, html);
+    return html;
+}
+
+// 从 <code class="language-cpp"> 里取出语言名
+function codeLangOf(block) {
+    const m = /(?:^|\s)(?:language|lang)-([\w+#.-]+)/.exec(block.className || '');
+    return m ? m[1].toLowerCase() : '';
+}
+
 // 渲染 Markdown 到指定元素，并对代码块做语法高亮
 function renderMarkdownInto(el, text) {
-    el.innerHTML = renderMarkdown(text);
+    // 只词法一次：marked.parse 内部就是 lexer + parser，而 attachSourceOffsets
+    // 还要再词法一遍拿 token —— 长文里这等于把整篇文档解析两遍。
+    // 这里手动拆开，token 复用给偏移标注。
+    let tokens = null;
+    let html = '';
+    try {
+        tokens = marked.lexer(text);
+        html = marked.parser(tokens);
+    } catch (e) {
+        tokens = null;
+        html = renderMarkdown(text);
+    }
+    el.innerHTML = DOMPurify.sanitize(html);
+
     if (window.hljs) {
         el.querySelectorAll('pre code').forEach((block) => {
             // Mermaid 交给图表渲染，不做代码高亮
             if (block.classList.contains('language-mermaid') || block.classList.contains('lang-mermaid')) return;
+            // 有明确语言标记走缓存；没有标记的交给 highlightElement 自动识别
+            // （这类块很少见，且自动识别结果不适合按源码缓存复用）
+            const lang = codeLangOf(block);
+            if (lang && hljs.getLanguage(lang)) {
+                const cached = highlightToHtml(block.textContent, lang);
+                if (cached != null) {
+                    block.innerHTML = cached;
+                    block.classList.add('hljs');
+                    block.dataset.highlighted = 'yes';
+                    return;
+                }
+            }
             hljs.highlightElement(block);
         });
     }
     attachHeadingIds(el);
-    attachSourceOffsets(el, text);
+    attachSourceOffsets(el, text, tokens);
     renderMermaidIn(el);
 }
 
@@ -144,12 +203,14 @@ async function renderMermaidBlocks(el, token) {
 
 // 为预览中的顶层块级元素标注其在 Markdown 源文本中的字符偏移，
 // 用于「双击预览 → 定位到左侧编辑位置」。
-function attachSourceOffsets(el, text) {
-    let tokens;
-    try {
-        tokens = marked.lexer(text);
-    } catch (e) {
-        return;
+// tokens 可由调用方传入（已经词法过一遍时复用，避免长文整篇解析两次）。
+function attachSourceOffsets(el, text, tokens) {
+    if (!tokens) {
+        try {
+            tokens = marked.lexer(text);
+        } catch (e) {
+            return;
+        }
     }
 
     let offset = 0;

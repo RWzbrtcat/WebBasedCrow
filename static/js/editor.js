@@ -133,16 +133,25 @@ document.addEventListener('DOMContentLoaded', () => {
     // 获取当前登录管理员的昵称，用于只读作者字段
     loadCurrentAuthor();
 
-    // 输入时实时刷新预览
-    contentInput.addEventListener('input', updatePreview);
+    // 输入时刷新左侧高亮层（实时）；右侧预览与目录合并到停顿后再渲染（见 updatePreview）。
+    // ⚠️ 不能直接把 updatePreview 当监听器传：它会把 Event 当成 opts 参数。
+    contentInput.addEventListener('input', () => {
+        updatePreview({ defer: true, skipCaretScroll: true });
+    });
 
     // 中文输入法拼音组合（composition）：期间预览不跟随，等确认成字后一次跟到位。
     // 拼音比汉字长，中途跟随会让预览随拼音增删来回滚（上下跳）。
     contentInput.addEventListener('compositionstart', () => { composing = true; });
     contentInput.addEventListener('compositionend', () => {
         composing = false;
+        // 拼音确认成字是一个「词」的边界，把排队的预览立刻补上，
+        // 这样紧接着的光标跟随算的是新内容的位置，不会差半行
+        flushPreviewRender();
         setTimeout(() => syncPreviewToCaret(true), 0);
     });
+
+    // 焦点离开正文（去点工具栏 / 标题框）时，别把预览留在旧内容上
+    contentInput.addEventListener('blur', flushPreviewRender);
 
     // 点击 / 用方向键、Home、End、翻页移动光标后，预览也跟到对应位置，
     // 左侧目录同步把光标所在章节点亮。
@@ -232,7 +241,7 @@ document.addEventListener('DOMContentLoaded', () => {
             ta.value = value.slice(0, pos) + insert + value.slice(pos);
             const caret = pos + insert.length;
             ta.setSelectionRange(caret, caret);
-            updatePreview();
+            updatePreview({ defer: true });
             return;
         }
 
@@ -251,7 +260,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const caret = pos + insert.length;
                 ta.setSelectionRange(caret, caret);
             }
-            updatePreview();
+            updatePreview({ defer: true });
             return;
         }
 
@@ -270,7 +279,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const caret = pos + insert.length;
                 ta.setSelectionRange(caret, caret);
             }
-            updatePreview();
+            updatePreview({ defer: true });
         }
     });
 
@@ -289,7 +298,7 @@ document.addEventListener('DOMContentLoaded', () => {
         } else {
             indentBlock(ta, start, end, e.shiftKey);
         }
-        updatePreview();
+        updatePreview({ defer: true });
     });
 
     // 编辑器滚动时同步高亮层
@@ -783,22 +792,90 @@ function syncPreviewToCaret(aggressive) {
     }
 }
 
-// 刷新右侧预览
-function updatePreview() {
-    const text = document.getElementById('content').value;
+// 刷新右侧预览。
+// 一次 updatePreview 的活分成两类（长文里差别巨大，3 万字时全量约 76ms/键）：
+//   ① 必须当前帧完成 —— 左侧高亮层 + 状态栏字数。
+//      输入框的文字是透明的（可见字形全部来自下层高亮层），高亮层一延迟，
+//      打出来的字就会「看不见」，所以它绝不能被推迟。
+//   ② 可以稍后 —— 右侧预览与左侧目录（marked 解析 + DOMPurify + 全量重建 DOM）。
+//      打字时眼睛看的是左边，预览晚 150ms 完全无感，却把 24ms+ 的全量渲染
+//      从「每次击键」变成「停顿后一次」。
+// 除 input 之外的所有调用（载入文章、工具栏、撤销、导入…）仍走立即渲染。
+const PREVIEW_IDLE_MS = 150;
+// 连打不停的时候（每次击键间隔都小于 150ms）停顿永远不会到，预览就会一直不更新。
+// 兜底：距上次真正渲染超过这个时长就强制渲染一次，代价是极少数击键多花一次全量渲染。
+const PREVIEW_MAX_WAIT_MS = 600;
+let previewRenderTimer = null;
+let previewRenderPending = false;
+let previewLastRenderAt = 0;
+
+function updatePreview(opts) {
+    const text = contentTextarea().value;
+
+    updateEditorHighlight(text);   // ① 必须在当前帧落地
+    updateStats(text);
+
+    // 程序化改写 value 时（工具栏 / 括号配对 / 列表续接 / 撤销）浏览器不会
+    // 自动把光标滚进可视区，需要手动补；纯打字时交给浏览器原生行为。
+    if (!(opts && opts.skipCaretScroll)) scrollCaretIntoView(contentTextarea());
+
+    if (opts && opts.defer) {
+        schedulePreviewRender();
+        // 目录高亮很便宜（一次 querySelectorAll + 类名切换），跟着光标实时走，
+        // 不必等预览渲染完成。
+        syncTocActive();
+        return;
+    }
+
+    // 立即渲染：把排队中的延迟渲染取消，避免停顿时又白渲染一次
+    cancelPreviewRender();
+    renderPreviewNow(text);
+}
+
+// 真正把 markdown 渲染进预览（含目录 + 预览跟随）
+function renderPreviewNow(text) {
     const preview = document.getElementById('preview');
-
-    updateEditorHighlight(text);
-
+    if (!preview) return;
     if (!text.trim()) {
         preview.innerHTML = '<p class="empty-preview">暂无内容，开始输入以预览效果…</p>';
     } else {
         renderMarkdownInto(preview, text);
     }
     updateToc();
-    updateStats(text);
-    scrollCaretIntoView(contentTextarea());
     syncPreviewToCaret(false);
+    previewLastRenderAt = Date.now();
+}
+
+function schedulePreviewRender() {
+    // 连打不停时的兜底：隔一会儿强制渲染一次，别让预览长时间停在旧内容上
+    if (Date.now() - previewLastRenderAt > PREVIEW_MAX_WAIT_MS) {
+        cancelPreviewRender();
+        renderPreviewNow(contentTextarea().value);
+        return;
+    }
+    previewRenderPending = true;
+    if (previewRenderTimer) clearTimeout(previewRenderTimer);
+    previewRenderTimer = setTimeout(() => {
+        previewRenderTimer = null;
+        if (!previewRenderPending) return;
+        previewRenderPending = false;
+        renderPreviewNow(contentTextarea().value);
+    }, PREVIEW_IDLE_MS);
+}
+
+function cancelPreviewRender() {
+    if (previewRenderTimer) {
+        clearTimeout(previewRenderTimer);
+        previewRenderTimer = null;
+    }
+    previewRenderPending = false;
+}
+
+// 有排队中的延迟渲染就立刻补上（拼音成字、失焦等「这一拍该定了」的时刻）
+function flushPreviewRender() {
+    if (!previewRenderPending) return;
+    cancelPreviewRender();
+    renderPreviewNow(contentTextarea().value);
 }
 
 // 更新左下角的行数 / 字数 / 词数统计
@@ -1505,24 +1582,79 @@ function highlightLayerEl() {
     return document.getElementById('highlightLayer');
 }
 
-// 将 Markdown 源码中的围栏代码块按语言高亮，其余文本原样转义，
-// 保证输出与输入逐字符对齐（供透明 textarea 下方的叠加层使用）。
-function highlightMarkdown(text) {
-    if (!text) return '';
-    const re = /(```[ \t]*([^\n`]*)[ \t]*\r?\n)([\s\S]*?)(```[ \t]*)(?=\r?\n|$)/g;
-    let html = '';
+// 把 Markdown 源码切成「普通文本 / 围栏代码块」两类片段。
+// 分段而不是拼一整串 HTML，是为了能**增量更新**叠加层：
+// 长文（3 万字、40 个代码块）若每次都重新解析整串 HTML，等于每键重建
+// 五千多个 span，单键近 20ms；分段后改正文只动一个文本节点。
+const FENCE_RE = /(```[ \t]*([^\n`]*)[ \t]*\r?\n)([\s\S]*?)(```[ \t]*)(?=\r?\n|$)/g;
+
+function highlightSegments(text) {
+    const segments = [];
+    if (!text) return segments;
+    const re = FENCE_RE;
+    re.lastIndex = 0;
     let last = 0;
     let m;
     while ((m = re.exec(text)) !== null) {
-        html += escapeHtml(text.slice(last, m.index));
-        const lang = (m[2] || '').trim();
-        html += escapeHtml(m[1]);
-        html += '<span class="hljs-code-block">' + highlightCode(m[3], lang) + '</span>';
-        html += escapeHtml(m[4]);
+        if (m.index > last) segments.push({ type: 'text', text: text.slice(last, m.index) });
+        segments.push({ type: 'text', text: m[1] });                                  // 开围栏行
+        segments.push({ type: 'code', code: m[3], lang: (m[2] || '').trim() });        // 代码本体
+        segments.push({ type: 'text', text: m[4] });                                  // 收围栏
         last = m.index + m[0].length;
     }
-    html += escapeHtml(text.slice(last));
-    return html;
+    if (last < text.length) segments.push({ type: 'text', text: text.slice(last) });
+    return segments;
+}
+
+function segmentKey(s) {
+    return s.type === 'code' ? s.lang + '\u0000' + s.code : null;
+}
+
+function makeSegmentNode(s) {
+    if (s.type !== 'code') {
+        // 用文本节点而不是转义后的 HTML：既省掉 escapeHtml，也省掉 innerHTML 解析
+        return document.createTextNode(s.text);
+    }
+    const span = document.createElement('span');
+    span.className = 'hljs-code-block';
+    span.innerHTML = highlightCode(s.code, s.lang);
+    span._hlKey = segmentKey(s);
+    return span;
+}
+
+// 结构没变就原地修补，只有内容真的变了的分段才重写
+function patchHighlightLayer(layer, segments) {
+    const nodes = layer.childNodes;
+    let canPatch = nodes.length === segments.length;
+    for (let i = 0; canPatch && i < segments.length; i++) {
+        const n = nodes[i];
+        if (segments[i].type === 'code') {
+            if (n.nodeType !== 1 || !n.classList.contains('hljs-code-block')) canPatch = false;
+        } else if (n.nodeType !== 3) {
+            canPatch = false;
+        }
+    }
+
+    if (!canPatch) {
+        const frag = document.createDocumentFragment();
+        for (const s of segments) frag.appendChild(makeSegmentNode(s));
+        layer.textContent = '';
+        layer.appendChild(frag);
+        return;
+    }
+
+    for (let i = 0; i < segments.length; i++) {
+        const n = nodes[i];
+        const s = segments[i];
+        if (s.type !== 'code') {
+            if (n.nodeValue !== s.text) n.nodeValue = s.text;
+            continue;
+        }
+        const key = segmentKey(s);
+        if (n._hlKey === key) continue;   // 这块代码没动，连 innerHTML 都不碰
+        n._hlKey = key;
+        n.innerHTML = highlightCode(s.code, s.lang);
+    }
 }
 
 // Mermaid 不在 highlight.js 内置语言里，这里给一套轻量着色：
@@ -1550,17 +1682,34 @@ function highlightMermaid(code) {
     return html;
 }
 
+// 左栏高亮层用的代码块高亮缓存（键 = 语言 + 源码）。
+// 长文里 40 个代码块，改正文时一行代码都没动，若不缓存就等于每次击键
+// 把全部代码重新 highlight 一遍（实测 6ms/键 白烧）。
+const editorCodeCache = new Map();
+const EDITOR_CODE_CACHE_LIMIT = 300;
+
 function highlightCode(code, lang) {
     if (!code) return '';
     if (lang === 'mermaid') return highlightMermaid(code);
+
+    const key = lang + '\u0000' + code;
+    const hit = editorCodeCache.get(key);
+    if (hit !== undefined) return hit;
+
+    let html;
     if (lang && window.hljs && window.hljs.getLanguage(lang)) {
         try {
-            return window.hljs.highlight(code, { language: lang }).value;
+            html = window.hljs.highlight(code, { language: lang }).value;
         } catch (e) {
-            return escapeHtml(code);
+            html = escapeHtml(code);
         }
+    } else {
+        html = escapeHtml(code);
     }
-    return escapeHtml(code);
+
+    if (editorCodeCache.size > EDITOR_CODE_CACHE_LIMIT) editorCodeCache.clear();
+    editorCodeCache.set(key, html);
+    return html;
 }
 
 function updateEditorHighlight(text) {
@@ -1573,12 +1722,17 @@ function updateEditorHighlight(text) {
     if (pre) pre.style.paddingBottom = '';
 
     const isEmpty = (text == null || text === '');
-    layer.innerHTML = isEmpty ? '' : highlightMarkdown(text);
+    // 增量修补：只有内容真的变了的片段才重写（改正文时通常只动一个文本节点）
+    patchHighlightLayer(layer, isEmpty ? [] : highlightSegments(text));
 
     // textarea 会把末尾换行渲染成额外一行，而 <pre> 会折叠尾部换行导致叠加层少一行；
     // 不同浏览器对尾部换行的处理还不一致，这里直接用两者 scrollHeight 的差值补底部内边距，
     // 保证叠加层与输入框的总高度完全一致，滚动同步和点击定位才不会错位。
-    if (pre && ta && !isEmpty) {
+    // ⚠️ 只有「文本以换行结尾」才可能出现折叠，其余情况差值为 0。
+    // 读 scrollHeight 会强制同步布局，长文里每键都读等于每键多一次全量重排，
+    // 所以这里先判尾部换行再量。
+    const endsWithNewline = !isEmpty && text.charCodeAt(text.length - 1) === 10;
+    if (pre && ta && endsWithNewline) {
         const diff = ta.scrollHeight - pre.scrollHeight;
         if (diff > 0) {
             const basePad = parseFloat(getComputedStyle(pre).paddingBottom) || 0;
@@ -1658,7 +1812,7 @@ function handleCodeBlockEditing(e) {
         pushUndoState();
         ta.value = v.slice(0, s - 1) + v.slice(s + 1);
         ta.setSelectionRange(s - 1, s - 1);
-        updatePreview();
+        updatePreview({ defer: true });
         return true;
     }
 
@@ -1677,7 +1831,7 @@ function handleCodeBlockEditing(e) {
             ta.value = v.slice(0, s) + '\n' + inner + '\n' + outer + v.slice(s);
             const caret = s + 1 + inner.length;
             ta.setSelectionRange(caret, caret);
-            updatePreview();
+            updatePreview({ defer: true });
             return true;
         }
         if (/[\[({]\s*$/.test(before)) {
@@ -1687,7 +1841,7 @@ function handleCodeBlockEditing(e) {
             ta.value = v.slice(0, s) + insert + v.slice(s);
             const caret = s + insert.length;
             ta.setSelectionRange(caret, caret);
-            updatePreview();
+            updatePreview({ defer: true });
             return true;
         }
         // 其余情况交回「继承上一行缩进」的原逻辑
@@ -1707,7 +1861,7 @@ function handleCodeBlockEditing(e) {
             const caret = s - remove;
             ta.value = v.slice(0, caret) + '}' + v.slice(s);
             ta.setSelectionRange(caret + 1, caret + 1);
-            updatePreview();
+            updatePreview({ defer: true });
             return true;
         }
     }
@@ -1730,7 +1884,7 @@ function handleCodeBlockEditing(e) {
         const sel = v.slice(s, en);
         ta.value = v.slice(0, s) + key + sel + close + v.slice(en);
         ta.setSelectionRange(s + 1, en + 1);
-        updatePreview();
+        updatePreview({ defer: true });
         return true;
     }
 
@@ -1752,7 +1906,7 @@ function handleCodeBlockEditing(e) {
     pushUndoState();
     ta.value = v.slice(0, s) + key + (autoClose ? close : '') + v.slice(s);
     ta.setSelectionRange(s + 1, s + 1);
-    updatePreview();
+    updatePreview({ defer: true });
     return true;
 }
 
