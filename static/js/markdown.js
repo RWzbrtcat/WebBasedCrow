@@ -22,16 +22,71 @@ marked.setOptions({
     });
 })();
 
+// ===== 数学公式支持（$$...$$）=====
+// 在 marked 解析阶段把公式替换成占位节点：LaTeX 里的 _、*、< 不会被当成 Markdown 语法；
+// 同时 token.raw 保留原文，编辑器「双击预览定位」的偏移仍然准确。
+let activeMathStore = null;
+
+function mathPlaceholderHtml(index, block) {
+    const tag = block ? 'div' : 'span';
+    const cls = block ? 'math-placeholder math-block' : 'math-placeholder math-inline';
+    return `<${tag} class="${cls}" data-math-index="${index}">MATH_PLACEHOLDER_${index}</${tag}>`;
+}
+
+marked.use({
+    extensions: [
+        {
+            name: 'mathBlock',
+            level: 'block',
+            tokenizer(src) {
+                // 独占一行的 $$...$$：定界符各占一行，或整段写在同一行；
+                // 不允许「行内公式 + 后文」被误吞成跨段落块级公式。
+                let match = /^\$\$[ \t]*\r?\n([\s\S]*?)\r?\n\$\$[ \t]*(?=\r?\n|$)/.exec(src);
+                if (!match) match = /^\$\$([^\n$]+?)\$\$[ \t]*(?=\r?\n|$)/.exec(src);
+                if (!match || !match[1].trim()) return;
+                return { type: 'mathBlock', raw: match[0], text: match[1].trim() };
+            },
+            renderer(token) {
+                const idx = activeMathStore ? activeMathStore.push({ text: token.text, block: true }) - 1 : -1;
+                return mathPlaceholderHtml(idx, true);
+            }
+        },
+        {
+            name: 'mathInline',
+            level: 'inline',
+            // startInline 钩子：让普通文本在 $$ 前断开，否则行内 tokenizer 永远从段首开始匹配
+            start(src) { return src.indexOf('$$'); },
+            tokenizer(src) {
+                // 夹在正文中间的 $$...$$；代码块 / 行内代码里的 $$ 不会被送到这里
+                const match = /^\$\$([^\n$]+?)\$\$/.exec(src);
+                if (!match || !match[1].trim()) return;
+                return { type: 'mathInline', raw: match[0], text: match[1].trim() };
+            },
+            renderer(token) {
+                const idx = activeMathStore ? activeMathStore.push({ text: token.text, block: false }) - 1 : -1;
+                return mathPlaceholderHtml(idx, false);
+            }
+        }
+    ]
+});
+
 // 将 Markdown 文本渲染为安全的 HTML 字符串
-function renderMarkdown(text) {
+function renderMarkdown(text, mathStore = []) {
     if (!text || !text.trim()) return '';
-    const html = marked.parse(text);
+    activeMathStore = mathStore;
+    let html;
+    try {
+        html = marked.parse(text);
+    } finally {
+        activeMathStore = null;
+    }
     return DOMPurify.sanitize(html);
 }
 
 // 渲染 Markdown 到指定元素，并对代码块做语法高亮
 function renderMarkdownInto(el, text) {
-    el.innerHTML = renderMarkdown(text);
+    const mathStore = [];
+    el.innerHTML = renderMarkdown(text, mathStore);
     if (window.hljs) {
         el.querySelectorAll('pre code').forEach((block) => {
             // Mermaid 交给图表渲染，不做代码高亮
@@ -42,6 +97,7 @@ function renderMarkdownInto(el, text) {
     attachHeadingIds(el);
     attachSourceOffsets(el, text);
     renderMermaidIn(el);
+    renderMathIn(el, mathStore);
 }
 
 // ===== Mermaid 图表支持 =====
@@ -140,6 +196,128 @@ async function renderMermaidBlocks(el, token) {
         }
         pre.replaceWith(box);
     }
+}
+
+// ===== 数学公式支持（KaTeX，按需加载）=====
+// 与 Mermaid 一样：只有文中出现 $$...$$ 时才加载，多个 CDN 依次回退；
+// 加载失败或公式语法错误时保留源码，避免内容凭空消失。
+const KATEX_CDNS = [
+    'https://fastly.jsdelivr.net/npm/katex@0.16.11/dist/',
+    'https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/',
+    'https://unpkg.com/katex@0.16.11/dist/'
+];
+let katexLoading = null;
+
+function ensureKaTeX() {
+    if (window.katex) return Promise.resolve(window.katex);
+    if (katexLoading) return katexLoading;
+
+    katexLoading = new Promise((resolve, reject) => {
+        let index = 0;
+        const tryNext = () => {
+            if (index >= KATEX_CDNS.length) {
+                katexLoading = null;
+                reject(new Error('KaTeX 资源加载失败'));
+                return;
+            }
+            const base = KATEX_CDNS[index++];
+            const css = document.createElement('link');
+            css.rel = 'stylesheet';
+            css.href = base + 'katex.min.css';
+            document.head.appendChild(css);
+
+            const script = document.createElement('script');
+            script.src = base + 'katex.min.js';
+            script.onload = () => {
+                if (!window.katex) { css.remove(); tryNext(); return; }
+                resolve(window.katex);
+            };
+            script.onerror = () => { css.remove(); tryNext(); };
+            document.head.appendChild(script);
+        };
+        tryNext();
+    });
+    return katexLoading;
+}
+
+// 编辑器里边打字边渲染代价较高：合并连续调用，只在上次输入停顿时渲染一次
+let mathTimer = null;
+let mathToken = 0;
+
+function renderMathIn(el, store) {
+    if (!el || !store || !store.length) return;
+    if (mathTimer) clearTimeout(mathTimer);
+    const token = ++mathToken;
+    mathTimer = setTimeout(() => renderMathBlocks(el, store, token), 300);
+}
+
+function buildMathFallback(seg, block, tipText) {
+    const box = document.createElement(block ? 'div' : 'span');
+    box.className = block ? 'math-block math-block-error' : 'math-inline math-inline-error';
+    box.title = tipText;
+    if (block) {
+        const tip = document.createElement('div');
+        tip.className = 'math-error-tip';
+        tip.textContent = tipText;
+        const src = document.createElement('pre');
+        src.className = 'math-source';
+        src.textContent = seg.text;
+        box.appendChild(tip);
+        box.appendChild(src);
+    } else {
+        box.textContent = `$$${seg.text}$$`;
+    }
+    return box;
+}
+
+function renderMathFallback(el, store, tipText) {
+    el.querySelectorAll('.math-placeholder[data-math-index]').forEach((ph) => {
+        const seg = store[Number(ph.dataset.mathIndex)];
+        if (!seg) return;
+        const block = ph.classList.contains('math-block');
+        const box = buildMathFallback(seg, block, tipText);
+        if (ph.dataset.offset) box.dataset.offset = ph.dataset.offset;
+        ph.replaceWith(box);
+    });
+    store.length = 0;
+}
+
+async function renderMathBlocks(el, store, token) {
+    let katex;
+    try {
+        katex = await ensureKaTeX();
+    } catch (e) {
+        console.warn('[math] KaTeX 加载失败，已显示公式源码', e);
+        renderMathFallback(el, store, '公式渲染库加载失败，已显示源码');
+        return;
+    }
+    if (token !== mathToken) return;   // 已有更新的一轮渲染，放弃本次
+
+    el.querySelectorAll('.math-placeholder[data-math-index]').forEach((ph) => {
+        const seg = store[Number(ph.dataset.mathIndex)];
+        if (!seg) return;
+        const block = ph.classList.contains('math-block');
+        const box = document.createElement(block ? 'div' : 'span');
+        box.className = block ? 'math-block' : 'math-inline';
+        if (ph.dataset.offset) box.dataset.offset = ph.dataset.offset;
+
+        try {
+            // trust:false 禁止 \href / \includegraphics 等带副作用的命令；输出不含原始 HTML
+            katex.render(seg.text, box, {
+                displayMode: block,
+                throwOnError: true,
+                strict: 'ignore',
+                trust: false
+            });
+        } catch (err) {
+            const fallback = buildMathFallback(seg, block, '公式语法有误，已显示源码');
+            box.className = fallback.className;
+            box.title = fallback.title;
+            Array.from(fallback.childNodes).forEach((node) => box.appendChild(node));
+        }
+        ph.replaceWith(box);
+    });
+    store.length = 0;
 }
 
 // 为预览中的顶层块级元素标注其在 Markdown 源文本中的字符偏移，

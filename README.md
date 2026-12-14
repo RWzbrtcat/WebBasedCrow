@@ -893,7 +893,7 @@ daily_questions 里有今天的记录吗？
 
 `GET /api/daily` 只返回题干，答案要单独请求 `GET /api/daily/answer?id=`。否则打开 F12 看一眼接口就剧透了——中栏今日题目卡片的「查看答案」按钮就是按这个思路做的。（题库条目与详情页不适用：它们本来就以「看答案」为目的。）
 
-答案以 Markdown 渲染，所以可以直接写代码块和 `mermaid` 图表（复用文章页同一套 `markdown.js`）。
+答案以 Markdown 渲染，所以可以直接写代码块、`mermaid` 图表和 `$$...$$` 数学公式（复用文章页同一套 `markdown.js`；公式书写规则见 [docs/markdown-format.md](docs/markdown-format.md)）。
 
 ### 16.3 连续打卡
 
