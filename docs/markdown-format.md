@@ -57,7 +57,7 @@ $$F = ma$$
 
 渲染失败时**不会吞掉内容**，而是显示公式源码并给出提示：
 
-- KaTeX 资源（CDN）加载失败：显示源码 + “公式渲染库加载失败，已显示源码”；
+- KaTeX 本地资源加载失败：显示源码 + “公式渲染库加载失败，已显示源码”；
 - 公式语法有误（如括号未闭合）：显示源码 + “公式语法有误，已显示源码”。
 
 因此即便离线或写错，文章也不会出现空白段落。**看到提示时请先检查定界符是否成对、LaTeX 命令是否拼对**，而不是删掉公式。
@@ -72,7 +72,9 @@ $$F = ma$$
 
 - `static/js/markdown.js`：两个 marked 扩展 `mathBlock` / `mathInline` 在解析阶段把公式替换为占位节点，
   避免 LaTeX 里的 `_`、`*`、`<` 被 Markdown 误解析；`token.raw` 保留原文，双击定位偏移仍然准确。
-- KaTeX 资源按需加载，CDN 列表在 `KATEX_CDNS`；与 Mermaid 一样做多 CDN 回退。**升级版本时要同时改 JS 与 CSS 的 URL**。
+- KaTeX 资源放在本站静态目录：`static/css/katex.min.css`（20 个 woff2 字体已内联为 data URI）与 `static/js/katex.min.js`，
+  按需加载、**不依赖外网 CDN**，因此不需要新增后端路由，也不必重建 C++ 服务。
+  要升级版本时，替换这两个文件即可；重新生成 CSS 时需把字体重新内联。
 - `renderMarkdown()` 返回的是含占位节点的 HTML；真正的公式在 `renderMarkdownInto()` 里异步替换占位节点，
   插入的是 KaTeX 生成的 DOM（不经过第二次 DOMPurify，但已由 `trust: false` 限制）。
 - `static/css/style.css` 中的 `.math-block` / `.math-inline` / `.math-block-error` 等类控制块级、行内与错误降级样式。

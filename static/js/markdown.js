@@ -199,13 +199,10 @@ async function renderMermaidBlocks(el, token) {
 }
 
 // ===== 数学公式支持（KaTeX，按需加载）=====
-// 与 Mermaid 一样：只有文中出现 $$...$$ 时才加载，多个 CDN 依次回退；
+// 资源放在本站静态目录（/css/katex.min.css、/js/katex.min.js），不依赖外网 CDN。
+// CSS 已把 20 个 woff2 字体内联为 data URI，因此现有 /css/<string> 路由即可直接提供，
+// 无需新增后端路由、也无需重建 C++ 服务。
 // 加载失败或公式语法错误时保留源码，避免内容凭空消失。
-const KATEX_CDNS = [
-    'https://fastly.jsdelivr.net/npm/katex@0.16.11/dist/',
-    'https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/',
-    'https://unpkg.com/katex@0.16.11/dist/'
-];
 let katexLoading = null;
 
 function ensureKaTeX() {
@@ -213,29 +210,27 @@ function ensureKaTeX() {
     if (katexLoading) return katexLoading;
 
     katexLoading = new Promise((resolve, reject) => {
-        let index = 0;
-        const tryNext = () => {
-            if (index >= KATEX_CDNS.length) {
+        const css = document.createElement('link');
+        css.rel = 'stylesheet';
+        css.href = '/css/katex.min.css';
+        document.head.appendChild(css);
+
+        const script = document.createElement('script');
+        script.src = '/js/katex.min.js';
+        script.onload = () => {
+            if (!window.katex) {
                 katexLoading = null;
-                reject(new Error('KaTeX 资源加载失败'));
+                reject(new Error('KaTeX 加载失败'));
                 return;
             }
-            const base = KATEX_CDNS[index++];
-            const css = document.createElement('link');
-            css.rel = 'stylesheet';
-            css.href = base + 'katex.min.css';
-            document.head.appendChild(css);
-
-            const script = document.createElement('script');
-            script.src = base + 'katex.min.js';
-            script.onload = () => {
-                if (!window.katex) { css.remove(); tryNext(); return; }
-                resolve(window.katex);
-            };
-            script.onerror = () => { css.remove(); tryNext(); };
-            document.head.appendChild(script);
+            resolve(window.katex);
         };
-        tryNext();
+        script.onerror = () => {
+            css.remove();
+            katexLoading = null;
+            reject(new Error('KaTeX 加载失败'));
+        };
+        document.head.appendChild(script);
     });
     return katexLoading;
 }
