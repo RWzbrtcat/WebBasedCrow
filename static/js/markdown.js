@@ -22,7 +22,7 @@ marked.setOptions({
     });
 })();
 
-// ===== 数学公式支持（$$...$$）=====
+// ===== 数学公式支持（$...$ 行内、$$...$$ 块级）=====
 // 在 marked 解析阶段把公式替换成占位节点：LaTeX 里的 _、*、< 不会被当成 Markdown 语法；
 // 同时 token.raw 保留原文，编辑器「双击预览定位」的偏移仍然准确。
 let activeMathStore = null;
@@ -54,13 +54,25 @@ marked.use({
         {
             name: 'mathInline',
             level: 'inline',
-            // startInline 钩子：让普通文本在 $$ 前断开，否则行内 tokenizer 永远从段首开始匹配
-            start(src) { return src.indexOf('$$'); },
+            // startInline 钩子：让普通文本在 $ 前断开，否则行内 tokenizer 永远从段首开始匹配。
+            // 先返回第一个 $：$$...$$ 会在 tokenizer 里优先按双美元号匹配。
+            start(src) { return src.indexOf('$'); },
             tokenizer(src) {
-                // 夹在正文中间的 $$...$$；代码块 / 行内代码里的 $$ 不会被送到这里
-                const match = /^\$\$([^\n$]+?)\$\$/.exec(src);
-                if (!match || !match[1].trim()) return;
-                return { type: 'mathInline', raw: match[0], text: match[1].trim() };
+                // 双美元号优先：夹在正文中间的 $$...$$
+                let match = /^\$\$([^\n$`]+?)\$\$/.exec(src);
+                if (match && match[1].trim()) {
+                    return { type: 'mathInline', raw: match[0], text: match[1].trim() };
+                }
+
+                // 单美元号：$...$ 行内公式（允许定界符内侧有空格，如 $ \sigma $）
+                // 排除 ` 避免跨越行内代码去匹配里面的 $（扩展 tokenizer 先于 codespan 执行）
+                match = /^\$(?!\$)([^\n$`]+?)\$(?!\$)/.exec(src);
+                if (!match) return;
+                const text = match[1].trim();
+                if (!text) return;
+                // 防误判：金额区间 "$5 and $10" 的内层是 "5 and "，以数字开头且含空格，不当成公式
+                if (/^\d/.test(text) && /\s/.test(text)) return;
+                return { type: 'mathInline', raw: match[0], text };
             },
             renderer(token) {
                 const idx = activeMathStore ? activeMathStore.push({ text: token.text, block: false }) - 1 : -1;
