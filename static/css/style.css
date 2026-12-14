@@ -470,17 +470,17 @@ html {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    padding: 6px 14px;
+    padding: 7px 15px;
     font-size: 0.85rem;
     font-family: var(--sans);
     border: 1px solid var(--border);
-    border-radius: 999px;
+    border-radius: 6px;
     background: var(--surface);
     color: var(--text-secondary);
     cursor: pointer;
     user-select: none;
     transition: color var(--transition), border-color var(--transition),
-                background var(--transition);
+                background var(--transition), box-shadow var(--transition);
 }
 
 .filter-tab:hover {
@@ -494,19 +494,7 @@ html {
     border-color: var(--accent);
     color: #fff;
     font-weight: 600;
-}
-
-/* 第二层主题：视觉层级更轻，弱化边框 */
-.filter-row-theme .filter-tab {
-    padding: 4px 12px;
-    font-size: 0.82rem;
-    background: transparent;
-    border-color: transparent;
-}
-
-.filter-row-theme .filter-tab.active {
-    background: var(--accent);
-    border-color: var(--accent);
+    box-shadow: 0 1px 3px rgba(194, 65, 12, 0.22);
 }
 
 .filter-tab-add {
@@ -623,12 +611,11 @@ html {
     border-radius: 2px;
 }
 
-/* 同行主题标签：视觉层级比专栏轻，便于区分 */
+/* 主题行标签：方框轮廓可见，但底色更淡，层级比专栏轻 */
 .filter-group-theme .filter-tab {
-    padding: 4px 12px;
+    padding: 5px 13px;
     font-size: 0.82rem;
-    background: transparent;
-    border-color: transparent;
+    background: var(--bg);
 }
 
 .filter-group-theme .filter-tab.active {
@@ -645,7 +632,7 @@ html {
     flex-shrink: 0;
     padding: 0 0 2px;
     border: 1px solid var(--border);
-    border-radius: 50%;
+    border-radius: 6px;
     background: var(--surface);
     color: var(--text-secondary);
     font-family: var(--sans);
