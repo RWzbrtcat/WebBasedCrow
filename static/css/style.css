@@ -2771,6 +2771,56 @@ input[readonly] {
     word-break: break-word;
 }
 
+/* ===== 数学公式（$$...$$，KaTeX 渲染后的容器） ===== */
+.math-block {
+    margin: 18px 0;
+    padding: 14px 12px;
+    background: var(--surface);
+    border: 1px solid var(--card-border);
+    border-radius: var(--radius-sm);
+    overflow-x: auto;
+    text-align: center;
+    line-height: 1.6;
+}
+
+/* KaTeX 的 displayMode 自带上下间距，容器已经留白，避免双重留白 */
+.math-block .katex-display {
+    margin: 0;
+}
+
+.math-inline {
+    white-space: nowrap;
+}
+
+/* 语法错误时：保留源码，避免内容丢失 */
+.math-block-error {
+    text-align: left;
+    border-color: var(--danger);
+}
+
+.math-inline-error {
+    color: var(--danger);
+    border-bottom: 1px dashed var(--danger);
+}
+
+.math-error-tip {
+    margin-bottom: 8px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--danger);
+}
+
+.math-source {
+    margin: 0;
+    padding: 10px 12px;
+    background: var(--bg);
+    border-radius: var(--radius-sm);
+    font-size: 0.82rem;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
 /* Mermaid 连接箭头的高亮（highlight.js 无此语言，编辑器内自定义着色） */
 .hljs-operator {
     color: var(--accent-dark);

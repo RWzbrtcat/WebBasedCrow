@@ -521,6 +521,7 @@ const TOOLBAR_ACTIONS = {
 
 // 在光标处插入 / 包裹选中文本（支持再次点击取消）
 function applyMarkdown(actionName) {
+    if (actionName === 'math') { insertMathBlock(); return; }
     const action = TOOLBAR_ACTIONS[actionName];
     if (!action) return;
 
@@ -595,6 +596,28 @@ const MERMAID_SAMPLE = [
     '    C --> E[结束]',
     '    D --> E'
 ].join('\n');
+
+// 插入独占一行的块级公式；自动在前后补空行，避免落在句子中间导致定界符不生效
+function insertMathBlock() {
+    const ta = contentTextarea();
+    const start = ta.selectionStart;
+    const end = ta.selectionEnd;
+    const selected = ta.value.slice(start, end).trim();
+    const lineStart = ta.value.lastIndexOf('\n', start - 1) + 1;
+    const before = ta.value.slice(lineStart, start);
+    const after = ta.value.slice(end);
+    const prefix = before.trim() ? '\n\n' : (lineStart === 0 ? '' : '\n');
+    const suffix = /^\s*\n/.test(after) ? '\n' : '\n\n';
+    const text = selected || 'E = mc^2';
+    const block = '$$\n' + text + '\n$$';
+
+    pushUndoState();
+    ta.value = ta.value.slice(0, start) + prefix + block + suffix + ta.value.slice(end);
+    const caret = start + prefix.length + 3;   // 跳过开头的 "$$\n"
+    ta.setSelectionRange(caret, caret + text.length);
+    ta.focus({ preventScroll: true });
+    updatePreview();
+}
 
 function insertCodeBlock(lang) {
     const ta = contentTextarea();
