@@ -943,6 +943,45 @@ html {
     margin: 0;
 }
 
+/* 编辑栏信息区：标题/作者并排，专栏/主题并排，简介在右
+   来自 dev-blog 的布局调整（95e7d73）；合并 dev-game 时这段基础样式被
+   全屏工作台重构移除，但 editor.html 仍使用 .editor-meta 结构，故补回。 */
+.editor-meta {
+    display: flex;
+    gap: 20px;
+    align-items: stretch;
+}
+
+.editor-meta-left,
+.editor-meta-right {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.editor-meta-right .form-group {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    margin-bottom: 0;
+}
+
+.editor-meta-right textarea {
+    flex: 1;
+    resize: vertical;
+}
+
+.editor-meta-row {
+    display: flex;
+    gap: 16px;
+}
+
+.editor-meta-half {
+    flex: 1;
+    min-width: 0;
+}
+
 .form-group {
     margin-bottom: 18px;
 }
