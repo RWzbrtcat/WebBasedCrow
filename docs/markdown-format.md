@@ -78,7 +78,9 @@ $$F = ma$$
 - KaTeX 资源放在本站静态目录：`static/css/katex.min.css`（20 个 woff2 字体已内联为 data URI）与 `static/js/katex.min.js`，
   按需加载、**不依赖外网 CDN**，因此不需要新增后端路由，也不必重建 C++ 服务。
   要升级版本时，替换这两个文件即可；重新生成 CSS 时需把字体重新内联。
-- `renderMarkdown()` 返回的是含占位节点的 HTML；真正的公式在 `renderMarkdownInto()` 里异步替换占位节点，
+- `renderMarkdown()` 返回的是含占位节点的 HTML；真正的公式在 `renderMarkdownInto()` 里替换占位节点，
   插入的是 KaTeX 生成的 DOM（不经过第二次 DOMPurify，但已由 `trust: false` 限制）。
+  占位节点的文本是公式源码（如 `$\sigma$`）而非内部标识符；KaTeX 已加载时**同步**替换，
+  只有首次加载才走异步（此时预览短暂显示源码）。这样编辑器里连续打字时不会闪现或残留占位符。
 - `static/css/style.css` 中的 `.math-block` / `.math-inline` / `.math-block-error` 等类控制块级、行内与错误降级样式。
 - 新增渲染入口时请走 `renderMarkdownInto()`，不要直接调用 `marked.parse()`，否则公式不会被渲染。

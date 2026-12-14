@@ -27,10 +27,19 @@ marked.setOptions({
 // 同时 token.raw 保留原文，编辑器「双击预览定位」的偏移仍然准确。
 let activeMathStore = null;
 
-function mathPlaceholderHtml(index, block) {
+function escapeHtml(text) {
+    return String(text == null ? '' : text).replace(/[&<>"']/g, (c) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    })[c]);
+}
+
+function mathPlaceholderHtml(index, block, text) {
     const tag = block ? 'div' : 'span';
     const cls = block ? 'math-placeholder math-block' : 'math-placeholder math-inline';
-    return `<${tag} class="${cls}" data-math-index="${index}">MATH_PLACEHOLDER_${index}</${tag}>`;
+    // 占位文本写公式源码而不是内部标识符：万一渲染被延迟或跳过，用户看到的是
+    // 可理解的 $\sigma$，而不是 MATH_PLACEHOLDER_2 这种内部标记。
+    const delim = block ? '$$' : '$';
+    return `<${tag} class="${cls}" data-math-index="${index}">${escapeHtml(delim + text + delim)}</${tag}>`;
 }
 
 marked.use({
@@ -48,7 +57,7 @@ marked.use({
             },
             renderer(token) {
                 const idx = activeMathStore ? activeMathStore.push({ text: token.text, block: true }) - 1 : -1;
-                return mathPlaceholderHtml(idx, true);
+                return mathPlaceholderHtml(idx, true, token.text);
             }
         },
         {
@@ -76,7 +85,7 @@ marked.use({
             },
             renderer(token) {
                 const idx = activeMathStore ? activeMathStore.push({ text: token.text, block: false }) - 1 : -1;
-                return mathPlaceholderHtml(idx, false);
+                return mathPlaceholderHtml(idx, false, token.text);
             }
         }
     ]
@@ -247,15 +256,27 @@ function ensureKaTeX() {
     return katexLoading;
 }
 
-// 编辑器里边打字边渲染代价较高：合并连续调用，只在上次输入停顿时渲染一次
-let mathTimer = null;
+// 异步加载期间的轮次标记：KaTeX 未就绪时若连续输入，只渲染最后一轮
 let mathToken = 0;
 
 function renderMathIn(el, store) {
     if (!el || !store || !store.length) return;
-    if (mathTimer) clearTimeout(mathTimer);
+    // KaTeX 已就绪：立即同步替换。此前用 300ms 防抖，和编辑器的 250ms 防抖叠加后，
+    // 写完公式要等 500ms+ 才渲染，期间的占位符明文（MATH_PLACEHOLDER_n）会暴露给用户；
+    // 且新一轮 token 会把上一轮作废，某轮被跳过后占位符就永久残留。同步渲染杜绝这两点。
+    if (window.katex) {
+        replaceMathPlaceholders(el, window.katex, store);
+        return;
+    }
+    // 首次加载 KaTeX：异步加载完成后渲染，用 token 丢弃过期轮次
     const token = ++mathToken;
-    mathTimer = setTimeout(() => renderMathBlocks(el, store, token), 300);
+    ensureKaTeX().then((katex) => {
+        if (token !== mathToken) return;
+        replaceMathPlaceholders(el, katex, store);
+    }).catch((e) => {
+        console.warn('[math] KaTeX 加载失败，已显示公式源码', e);
+        renderMathFallback(el, store, '公式渲染库加载失败，已显示源码');
+    });
 }
 
 function buildMathFallback(seg, block, tipText) {
@@ -289,17 +310,7 @@ function renderMathFallback(el, store, tipText) {
     store.length = 0;
 }
 
-async function renderMathBlocks(el, store, token) {
-    let katex;
-    try {
-        katex = await ensureKaTeX();
-    } catch (e) {
-        console.warn('[math] KaTeX 加载失败，已显示公式源码', e);
-        renderMathFallback(el, store, '公式渲染库加载失败，已显示源码');
-        return;
-    }
-    if (token !== mathToken) return;   // 已有更新的一轮渲染，放弃本次
-
+function replaceMathPlaceholders(el, katex, store) {
     el.querySelectorAll('.math-placeholder[data-math-index]').forEach((ph) => {
         const seg = store[Number(ph.dataset.mathIndex)];
         if (!seg) return;
