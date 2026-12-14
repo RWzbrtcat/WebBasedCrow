@@ -541,6 +541,130 @@ html {
     background: var(--danger);
 }
 
+/* ========== 单行可横向滑动筛选条（文章列表：专栏 + 主题同行） ========== */
+.filter-bar-inline {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: -8px 0 24px;
+}
+
+.filter-scroll {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: 1;
+    min-width: 0;
+    padding: 5px 2px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-behavior: smooth;
+    scrollbar-width: none;              /* Firefox */
+    -ms-overflow-style: none;           /* IE / 旧 Edge */
+    overscroll-behavior-x: contain;
+}
+
+.filter-scroll::-webkit-scrollbar {
+    display: none;                      /* Chrome / Edge / Safari */
+}
+
+/* 仅当两侧还有内容时才显示渐隐，避免标签不多时边缘发灰 */
+.filter-scroll.can-scroll-left {
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 26px);
+    mask-image: linear-gradient(to right, transparent, #000 26px);
+}
+
+.filter-scroll.can-scroll-right {
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 30px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 30px), transparent);
+}
+
+.filter-scroll.can-scroll-left.can-scroll-right {
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 26px, #000 calc(100% - 30px), transparent);
+    mask-image: linear-gradient(to right, transparent, #000 26px, #000 calc(100% - 30px), transparent);
+}
+
+.filter-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+.filter-group[hidden] {
+    display: none;
+}
+
+.filter-sep {
+    width: 1px;
+    height: 20px;
+    flex-shrink: 0;
+    margin: 0 2px;
+    background: var(--border);
+}
+
+.filter-sep[hidden] {
+    display: none;
+}
+
+.filter-bar-inline .filter-label {
+    width: auto;
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+    padding-left: 9px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 1px;
+    color: var(--text-muted);
+    border-left: 3px solid var(--accent);
+    border-radius: 2px;
+}
+
+/* 同行主题标签：视觉层级比专栏轻，便于区分 */
+.filter-group-theme .filter-tab {
+    padding: 4px 12px;
+    font-size: 0.82rem;
+    background: transparent;
+    border-color: transparent;
+}
+
+.filter-group-theme .filter-tab.active {
+    background: var(--accent);
+    border-color: var(--accent);
+}
+
+.filter-scroll-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    flex-shrink: 0;
+    padding: 0 0 2px;
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    background: var(--surface);
+    color: var(--text-secondary);
+    font-family: var(--sans);
+    font-size: 1.25rem;
+    line-height: 1;
+    cursor: pointer;
+    transition: color var(--transition), border-color var(--transition),
+                background var(--transition), opacity var(--transition);
+}
+
+.filter-scroll-btn:hover:not(:disabled) {
+    color: var(--accent);
+    border-color: var(--accent);
+    background: var(--accent-soft);
+}
+
+.filter-scroll-btn:disabled {
+    opacity: 0.32;
+    cursor: default;
+}
+
 @media (max-width: 640px) {
     .filter-label {
         width: auto;

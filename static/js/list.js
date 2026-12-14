@@ -89,6 +89,18 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
     }
 
+    // 单行筛选条：右侧箭头翻动 + 滚动状态同步
+    const filterScroll = document.getElementById('filterScroll');
+    if (filterScroll) {
+        const prevBtn = document.querySelector('.filter-scroll-prev');
+        const nextBtn = document.querySelector('.filter-scroll-next');
+        if (prevBtn) prevBtn.addEventListener('click', () => filterScroll.scrollBy({ left: -240, behavior: 'smooth' }));
+        if (nextBtn) nextBtn.addEventListener('click', () => filterScroll.scrollBy({ left: 240, behavior: 'smooth' }));
+        filterScroll.addEventListener('scroll', syncFilterBar, { passive: true });
+        window.addEventListener('resize', syncFilterBar);
+        syncFilterBar();
+    }
+
     if (!IS_DRAFTS) {
         document.getElementById('topicAddConfirm').addEventListener('click', handleAddTopic);
         document.getElementById('topicAddCancel').addEventListener('click', hideTopicAdd);
@@ -385,6 +397,32 @@ async function onHiddenListClick(e) {
     if (card && card.dataset.href) window.location.href = card.dataset.href;
 }
 
+// 单行筛选条：同步分隔线、左右箭头可用状态与渐隐提示
+// 标签重绘（innerHTML 变动）后需等下一帧再测量 scrollWidth
+function syncFilterBar() {
+    const sep = document.getElementById('filterSep');
+    if (sep) {
+        const topic = document.getElementById('topicTabs');
+        const theme = document.getElementById('themeTabs');
+        sep.hidden = !topic || !theme || topic.hidden || theme.hidden;
+    }
+
+    const scroll = document.getElementById('filterScroll');
+    if (!scroll) return;
+    requestAnimationFrame(() => {
+        const max = scroll.scrollWidth - scroll.clientWidth;
+        const atLeft = scroll.scrollLeft <= 1;
+        const atRight = scroll.scrollLeft >= max - 1;
+        const overflow = max > 1;
+        const prev = document.querySelector('.filter-scroll-prev');
+        const next = document.querySelector('.filter-scroll-next');
+        if (prev) prev.disabled = !overflow || atLeft;
+        if (next) next.disabled = !overflow || atRight;
+        scroll.classList.toggle('can-scroll-left', overflow && !atLeft);
+        scroll.classList.toggle('can-scroll-right', overflow && !atRight);
+    });
+}
+
 // 筛选条第一层：专栏（全部文章 + 各专栏 + 站长的「＋ 专栏」）
 function renderTopicTabs() {
     const container = document.getElementById('topicTabs');
@@ -394,6 +432,7 @@ function renderTopicTabs() {
     if (!isAdmin && topicsData.length === 0) {
         container.innerHTML = '';
         container.hidden = true;
+        syncFilterBar();
         return;
     }
     container.hidden = false;
@@ -413,6 +452,7 @@ function renderTopicTabs() {
     }
 
     container.innerHTML = html;
+    syncFilterBar();
 }
 
 // 筛选条第二层：主题（随选中专栏变化；选中「全部文章」时列出所有主题）
@@ -436,6 +476,7 @@ function renderThemeTabs() {
     if (!themes.length) {
         container.innerHTML = '';
         container.hidden = true;
+        syncFilterBar();
         return;
     }
     container.hidden = false;
@@ -447,6 +488,7 @@ function renderThemeTabs() {
     });
 
     container.innerHTML = html;
+    syncFilterBar();
 }
 
 function renderPosts() {

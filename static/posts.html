@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>文章列表 · LazyCat's Blog</title>
-    <link rel="stylesheet" href="/css/style.css?v=6">
+    <link rel="stylesheet" href="/css/style.css?v=7">
 </head>
 <body class="list-page">
     <!-- 站点头部 -->
@@ -35,10 +35,15 @@
             <h1 class="page-title" id="pageTitle">全部文章</h1>
             <p class="page-subtitle">记录技术 · 分享生活</p>
 
-            <!-- 顶部双层筛选条：第一层专栏，第二层主题 -->
-            <div class="filter-bar">
-                <div class="filter-row" id="topicTabs"></div>
-                <div class="filter-row filter-row-theme" id="themeTabs" hidden></div>
+            <!-- 单行筛选条：专栏 + 主题横向排列，超出可左右滑动 -->
+            <div class="filter-bar filter-bar-inline">
+                <div class="filter-scroll" id="filterScroll">
+                    <div class="filter-group" id="topicTabs"></div>
+                    <span class="filter-sep" id="filterSep" hidden></span>
+                    <div class="filter-group filter-group-theme" id="themeTabs" hidden></div>
+                </div>
+                <button type="button" class="filter-scroll-btn filter-scroll-prev" aria-label="向左滑动" disabled>‹</button>
+                <button type="button" class="filter-scroll-btn filter-scroll-next" aria-label="向右滑动" disabled>›</button>
             </div>
 
             <div class="topic-add" id="topicAdd" hidden>
@@ -71,7 +76,7 @@
     </main>
 
     <script src="/js/auth.js"></script>
-    <script src="/js/list.js?v=2"></script>
+    <script src="/js/list.js?v=3"></script>
     <script src="/js/header.js"></script>
     <script src="/js/background.js"></script>
     <script src="/js/theme.js"></script>
