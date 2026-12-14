@@ -89,17 +89,18 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
     }
 
-    // 单行筛选条：右侧箭头翻动 + 滚动状态同步
-    const filterScroll = document.getElementById('filterScroll');
-    if (filterScroll) {
-        const prevBtn = document.querySelector('.filter-scroll-prev');
-        const nextBtn = document.querySelector('.filter-scroll-next');
-        if (prevBtn) prevBtn.addEventListener('click', () => filterScroll.scrollBy({ left: -240, behavior: 'smooth' }));
-        if (nextBtn) nextBtn.addEventListener('click', () => filterScroll.scrollBy({ left: 240, behavior: 'smooth' }));
-        filterScroll.addEventListener('scroll', syncFilterBar, { passive: true });
-        window.addEventListener('resize', syncFilterBar);
-        syncFilterBar();
-    }
+    // 双层筛选条：每行各自翻动 + 各自同步滚动状态
+    ['topic', 'theme'].forEach((kind) => {
+        const scroll = document.getElementById(kind + 'Scroll');
+        if (!scroll) return;
+        const prevBtn = document.querySelector(`.filter-scroll-prev[data-scroll="${kind}Scroll"]`);
+        const nextBtn = document.querySelector(`.filter-scroll-next[data-scroll="${kind}Scroll"]`);
+        if (prevBtn) prevBtn.addEventListener('click', () => scroll.scrollBy({ left: -240, behavior: 'smooth' }));
+        if (nextBtn) nextBtn.addEventListener('click', () => scroll.scrollBy({ left: 240, behavior: 'smooth' }));
+        scroll.addEventListener('scroll', () => syncFilterBar(kind), { passive: true });
+    });
+    window.addEventListener('resize', () => syncFilterBar());
+    syncFilterBar();
 
     if (!IS_DRAFTS) {
         document.getElementById('topicAddConfirm').addEventListener('click', handleAddTopic);
@@ -397,29 +398,32 @@ async function onHiddenListClick(e) {
     if (card && card.dataset.href) window.location.href = card.dataset.href;
 }
 
-// 单行筛选条：同步分隔线、左右箭头可用状态与渐隐提示
-// 标签重绘（innerHTML 变动）后需等下一帧再测量 scrollWidth
-function syncFilterBar() {
-    const sep = document.getElementById('filterSep');
-    if (sep) {
-        const topic = document.getElementById('topicTabs');
-        const theme = document.getElementById('themeTabs');
-        sep.hidden = !topic || !theme || topic.hidden || theme.hidden;
-    }
-
-    const scroll = document.getElementById('filterScroll');
-    if (!scroll) return;
+// 双层筛选条：同步每行的显隐、左右箭头可用状态与渐隐提示
+// 传入 kind 只刷新一行（滚动时避免连带刷新另一行）；标签重绘后等下一帧再测量
+function syncFilterBar(kind) {
+    const kinds = kind ? [kind] : ['topic', 'theme'];
     requestAnimationFrame(() => {
-        const max = scroll.scrollWidth - scroll.clientWidth;
-        const atLeft = scroll.scrollLeft <= 1;
-        const atRight = scroll.scrollLeft >= max - 1;
-        const overflow = max > 1;
-        const prev = document.querySelector('.filter-scroll-prev');
-        const next = document.querySelector('.filter-scroll-next');
-        if (prev) prev.disabled = !overflow || atLeft;
-        if (next) next.disabled = !overflow || atRight;
-        scroll.classList.toggle('can-scroll-left', overflow && !atLeft);
-        scroll.classList.toggle('can-scroll-right', overflow && !atRight);
+        kinds.forEach((k) => {
+            const line = document.getElementById(k + 'Line');
+            const group = document.getElementById(k + 'Tabs');
+            const scroll = document.getElementById(k + 'Scroll');
+            if (!line || !group || !scroll) return;
+
+            // 行显隐跟随内容容器（无专栏 / 无主题时整行收起）
+            line.hidden = group.hidden || !group.innerHTML.trim();
+            if (line.hidden) return;
+
+            const max = scroll.scrollWidth - scroll.clientWidth;
+            const atLeft = scroll.scrollLeft <= 1;
+            const atRight = scroll.scrollLeft >= max - 1;
+            const overflow = max > 1;
+            const prev = document.querySelector(`.filter-scroll-prev[data-scroll="${k}Scroll"]`);
+            const next = document.querySelector(`.filter-scroll-next[data-scroll="${k}Scroll"]`);
+            if (prev) prev.disabled = !overflow || atLeft;
+            if (next) next.disabled = !overflow || atRight;
+            scroll.classList.toggle('can-scroll-left', overflow && !atLeft);
+            scroll.classList.toggle('can-scroll-right', overflow && !atRight);
+        });
     });
 }
 
