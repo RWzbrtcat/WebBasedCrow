@@ -497,38 +497,6 @@ html {
     box-shadow: 0 1px 3px rgba(194, 65, 12, 0.22);
 }
 
-.filter-tab-add {
-    border-style: dashed;
-}
-
-.filter-tab-del {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 16px;
-    height: 16px;
-    margin-left: 2px;
-    padding: 0;
-    border: none;
-    border-radius: 50%;
-    background: transparent;
-    color: var(--text-muted);
-    font-size: 0.9rem;
-    line-height: 1;
-    cursor: pointer;
-    opacity: 0.45;
-    transition: opacity 0.12s, color 0.12s, background 0.12s;
-}
-
-.filter-tab:hover .filter-tab-del {
-    opacity: 1;
-}
-
-.filter-tab-del:hover {
-    color: #fff;
-    background: var(--danger);
-}
-
 /* ========== 双层可横向滑动筛选条（文章列表：专栏一行 / 主题一行） ========== */
 .filter-bar-stack {
     margin: -8px 0 24px;
@@ -680,41 +648,138 @@ html {
     margin-bottom: 28px;
 }
 
-/* 添加专栏行 */
-.topic-add {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin: -8px 0 24px;
+/* ========== 专栏设置（右侧齿轮按钮 + 管理面板，仅站长） ========== */
+.topic-manage {
+    position: relative;
+    flex-shrink: 0;
 }
 
-.topic-add[hidden] {
+.topic-manage-toggle svg {
+    display: block;
+}
+
+/* 面板展开时齿轮轻微高亮，提示当前处于管理态 */
+.topic-manage-toggle[aria-expanded="true"] {
+    color: var(--accent);
+    border-color: var(--accent);
+    background: var(--accent-soft);
+}
+
+.topic-manage-panel {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    width: 250px;
+    padding: 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    box-shadow: var(--shadow-lg);
+    z-index: 320;
+}
+
+.topic-manage-panel[hidden] {
     display: none;
 }
 
-.topic-add input {
+.topic-manage-title {
+    margin: 0 0 10px;
+    font-size: 0.76rem;
+    font-weight: 700;
+    letter-spacing: 1px;
+    color: var(--text-muted);
+}
+
+.topic-manage-add {
+    display: flex;
+    gap: 6px;
+}
+
+.topic-manage-add input {
     flex: 1;
-    max-width: 260px;
-    padding: 7px 12px;
+    min-width: 0;
+    padding: 6px 10px;
     border: 1px solid var(--border);
-    border-radius: 20px;
-    font-size: 0.85rem;
+    border-radius: 6px;
+    font-size: 0.84rem;
     font-family: inherit;
     background: var(--bg);
     color: var(--text);
 }
 
-.topic-add input:focus {
+.topic-manage-add input:focus {
     outline: none;
     border-color: var(--accent);
     background: #fff;
     box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
-.topic-add .btn {
-    padding: 6px 14px;
+.topic-manage-add .btn {
+    flex-shrink: 0;
+    padding: 6px 12px;
+    font-size: 0.84rem;
+    border-radius: 6px;
+}
+
+.topic-manage-list {
+    list-style: none;
+    margin: 10px 0 0;
+    padding: 0;
+    max-height: 272px;
+    overflow-y: auto;
+}
+
+.topic-manage-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 4px 4px 8px;
+    border-radius: 6px;
+    transition: background var(--transition);
+}
+
+.topic-manage-item:hover {
+    background: var(--bg);
+}
+
+.topic-manage-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     font-size: 0.85rem;
-    border-radius: 20px;
+    color: var(--text);
+}
+
+.topic-manage-del {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: none;
+    border-radius: 5px;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 1rem;
+    line-height: 1;
+    cursor: pointer;
+    transition: color var(--transition), background var(--transition);
+}
+
+.topic-manage-del:hover {
+    color: #fff;
+    background: var(--danger);
+}
+
+.topic-manage-empty {
+    padding: 8px 4px;
+    font-size: 0.82rem;
+    color: var(--text-muted);
+    line-height: 1.5;
 }
 
 /* ========== 文章列表 ========== */

@@ -53,17 +53,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     const topicRow = document.getElementById('topicTabs');
     if (topicRow) {
         topicRow.addEventListener('click', (e) => {
-            // 删除专栏（仅站长）
-            const del = e.target.closest('.filter-tab-del');
-            if (del) {
-                handleDeleteTopic(Number(del.dataset.id));
-                return;
-            }
-            // 新增专栏（仅站长）
-            if (e.target.closest('.filter-tab-add')) {
-                showTopicAdd();
-                return;
-            }
             const tab = e.target.closest('.filter-tab');
             if (!tab) return;
             currentTopic = tab.dataset.name;
@@ -103,14 +92,50 @@ document.addEventListener('DOMContentLoaded', async () => {
     syncFilterBar();
 
     if (!IS_DRAFTS) {
-        document.getElementById('topicAddConfirm').addEventListener('click', handleAddTopic);
-        document.getElementById('topicAddCancel').addEventListener('click', hideTopicAdd);
-        document.getElementById('topicAddInput').addEventListener('keydown', (e) => {
-            if (e.key === 'Enter') {
-                e.preventDefault();
-                handleAddTopic();
+        // 专栏设置面板：开关 + 面板内删除 + 输入回车添加
+        const manageRoot = document.getElementById('topicManage');
+        const manageToggle = document.getElementById('topicManageToggle');
+        const managePanel = document.getElementById('topicManagePanel');
+        const manageList = document.getElementById('topicManageList');
+        const addInput = document.getElementById('topicAddInput');
+        const addConfirm = document.getElementById('topicAddConfirm');
+
+        if (manageToggle && managePanel) {
+            manageToggle.addEventListener('click', (e) => {
+                e.stopPropagation();
+                setTopicPanelOpen(managePanel.hidden);
+            });
+
+            if (manageList) {
+                manageList.addEventListener('click', (e) => {
+                    const del = e.target.closest('.topic-manage-del');
+                    if (del) handleDeleteTopic(Number(del.dataset.id));
+                });
             }
-        });
+
+            if (addConfirm) addConfirm.addEventListener('click', handleAddTopic);
+            if (addInput) {
+                addInput.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        handleAddTopic();
+                    }
+                });
+            }
+
+            // 点击面板外部关闭；Esc 关闭
+            document.addEventListener('click', (e) => {
+                if (managePanel.hidden) return;
+                if (manageRoot && manageRoot.contains(e.target)) return;
+                setTopicPanelOpen(false);
+            });
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && !managePanel.hidden) {
+                    setTopicPanelOpen(false);
+                    if (manageToggle) manageToggle.focus();
+                }
+            });
+        }
     }
 
     // 分页控件：点页码 / 上一页 / 下一页后重渲染，并把列表滚回顶部
@@ -427,7 +452,7 @@ function syncFilterBar(kind) {
     });
 }
 
-// 筛选条第一层：专栏（全部文章 + 各专栏 + 站长的「＋ 专栏」）
+// 筛选条第一层：专栏（全部文章 + 各专栏；增删统一收进右侧「专栏设置」面板）
 function renderTopicTabs() {
     const container = document.getElementById('topicTabs');
     if (!container) return;
@@ -445,18 +470,30 @@ function renderTopicTabs() {
     html += `<span class="filter-tab${currentTopic === 'all' ? ' active' : ''}" data-name="all">全部文章</span>`;
 
     topicsData.forEach(t => {
-        const delBtn = isAdmin
-            ? `<button type="button" class="filter-tab-del" data-id="${t.id}" title="删除专栏">×</button>`
-            : '';
-        html += `<span class="filter-tab${currentTopic === t.name ? ' active' : ''}" data-name="${escapeAttr(t.name)}">${escapeHtml(t.name)}${delBtn}</span>`;
+        html += `<span class="filter-tab${currentTopic === t.name ? ' active' : ''}" data-name="${escapeAttr(t.name)}">${escapeHtml(t.name)}</span>`;
     });
 
-    if (isAdmin) {
-        html += '<span class="filter-tab filter-tab-add" id="addTopicToggle">＋ 专栏</span>';
+    container.innerHTML = html;
+    renderTopicManageList();
+    syncFilterBar();
+}
+
+// 专栏设置面板里的列表：每项名称 + 删除按钮（仅站长可见的面板）
+function renderTopicManageList() {
+    const list = document.getElementById('topicManageList');
+    if (!list) return;
+
+    if (!topicsData.length) {
+        list.innerHTML = '<li class="topic-manage-empty">还没有专栏，先在上方新建一个。</li>';
+        return;
     }
 
-    container.innerHTML = html;
-    syncFilterBar();
+    list.innerHTML = topicsData.map(t => `
+        <li class="topic-manage-item">
+            <span class="topic-manage-name">${escapeHtml(t.name)}</span>
+            <button type="button" class="topic-manage-del" data-id="${t.id}" aria-label="删除专栏 ${escapeAttr(t.name)}" title="删除">×</button>
+        </li>
+    `).join('');
 }
 
 // 筛选条第二层：主题（随选中专栏变化；选中「全部文章」时列出所有主题）
@@ -646,19 +683,21 @@ function makeExcerpt(post) {
 }
 
 // ===== 专栏管理（仅站长） =====
-function showTopicAdd() {
-    const add = document.getElementById('topicAdd');
-    if (add) add.hidden = false;
+// 打开/关闭右侧「专栏设置」浮层；打开时同步 aria 状态并聚焦输入框
+function setTopicPanelOpen(open) {
+    const panel = document.getElementById('topicManagePanel');
+    const toggle = document.getElementById('topicManageToggle');
     const input = document.getElementById('topicAddInput');
-    if (input) {
-        input.value = '';
-        input.focus();
+    if (!panel) return;
+    panel.hidden = !open;
+    if (toggle) toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (open) {
+        renderTopicManageList();
+        if (input) {
+            input.value = '';
+            input.focus();
+        }
     }
-}
-
-function hideTopicAdd() {
-    const add = document.getElementById('topicAdd');
-    if (add) add.hidden = true;
 }
 
 async function handleAddTopic() {
@@ -672,10 +711,12 @@ async function handleAddTopic() {
         const data = await apiRequest(`${API_BASE}/topics`, 'POST', { name });
         if (data.success) {
             showToast('专栏已添加');
-            hideTopicAdd();
+            input.value = '';
             await loadTopics();
             renderTopicTabs();
             renderThemeTabs();
+            // 面板保持打开，方便连续添加
+            if (input) input.focus();
         } else {
             showToast(data.message || '添加失败', 'error');
         }
