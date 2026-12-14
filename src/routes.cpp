@@ -517,6 +517,13 @@ void setupRoutes(crow::SimpleApp& app, DataBase& db, const std::string& staticDi
         return res;
     });
 
+    // POST /api/posts/<id>/view - 记录一次浏览（公开，无需登录；前端按会话去重）
+    CROW_ROUTE(app, "/api/posts/<int>/view").methods("POST"_method)([&db](int id){
+        crow::response res(db.incrementPostViews(id));
+        addCorsHeaders(res);
+        return res;
+    });
+
     // GET /api/posts/<id>/comments - 获取评论（公开；站长登录后额外包含被隐藏评论）
     CROW_ROUTE(app, "/api/posts/<int>/comments").methods("GET"_method)([&db](const crow::request& req, int id){
         // 传入匿名标识，用于在结果中标注「哪条是自己发的」（mine / can_edit）；token 本身不下发
@@ -990,9 +997,14 @@ void setupRoutes(crow::SimpleApp& app, DataBase& db, const std::string& staticDi
 
     // ========== 静态文件服务 ==========
 
-    // 根路径返回首页（文章列表）
+    // 根路径返回首页：深色 Dashboard（最近更新 / 每日一题 / 练习闯关）
     CROW_ROUTE(app, "/")([staticDir](){
         return htmlResponse(readFile(staticDir + "/index.html"));
+    });
+
+    // 文章列表页（专栏/主题筛选 + 每日一题卡片 + 全部文章）
+    CROW_ROUTE(app, "/posts")([staticDir](){
+        return htmlResponse(readFile(staticDir + "/posts.html"));
     });
 
     // 文章详情页
@@ -1269,8 +1281,12 @@ void setupRoutes(crow::SimpleApp& app, DataBase& db, const std::string& staticDi
         }
         else // blank
         {
+            // answer 两种写法都支持（可混用）：
+            //   老格式 ["erase", "vector"]                     —— 每个空一个标准答案
+            //   新格式 [["erase"], ["vector", "std::vector"]]  —— 每个空一组等价答案
+            // 判分逐空放开：空白归一后比较，大小写仍敏感（避免 "Vector" 蒙对）。
             auto stdArr = crow::json::load(answerJson);
-            bool isUserList = body.has("answer") && body["answer"].t() == crow::json::type::List;
+            const bool isUserList = body.has("answer") && body["answer"].t() == crow::json::type::List;
             if (stdArr && stdArr.t() == crow::json::type::List && isUserList)
             {
                 auto userArr = body["answer"];
@@ -1279,11 +1295,28 @@ void setupRoutes(crow::SimpleApp& app, DataBase& db, const std::string& staticDi
                     correct = true;
                     for (size_t i = 0; i < stdArr.size(); ++i)
                     {
-                        std::string stdVal = stdArr[i].t() == crow::json::type::String
-                                                 ? std::string(stdArr[i].s()) : "";
-                        std::string userVal = userArr[i].t() == crow::json::type::String
-                                                  ? std::string(userArr[i].s()) : "";
-                        if (normalizeBlankAnswer(stdVal) != normalizeBlankAnswer(userVal))
+                        auto cell = stdArr[i];
+                        const std::string userVal = userArr[i].t() == crow::json::type::String
+                                                        ? normalizeBlankAnswer(std::string(userArr[i].s()))
+                                                        : std::string();
+                        bool ok = false;
+                        if (cell.t() == crow::json::type::String)
+                        {
+                            ok = (normalizeBlankAnswer(std::string(cell.s())) == userVal);
+                        }
+                        else if (cell.t() == crow::json::type::List)
+                        {
+                            for (size_t k = 0; k < cell.size(); ++k)
+                            {
+                                if (cell[k].t() == crow::json::type::String &&
+                                    normalizeBlankAnswer(std::string(cell[k].s())) == userVal)
+                                {
+                                    ok = true;
+                                    break;
+                                }
+                            }
+                        }
+                        if (!ok)
                         {
                             correct = false;
                             break;

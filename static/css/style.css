@@ -232,7 +232,8 @@ html {
     gap: 2px;
 }
 
-.nav-avatar-menu a {
+.nav-avatar-menu a,
+.nav-avatar-menu .nav-avatar-menu-item {
     display: flex;
     align-items: center;
     padding: 8px 12px;
@@ -243,12 +244,22 @@ html {
     transition: background 0.15s, color 0.15s;
 }
 
-.nav-avatar-menu a:hover {
+.nav-avatar-menu .nav-avatar-menu-item {
+    width: 100%;
+    background: none;
+    border: none;
+    text-align: left;
+    cursor: pointer;
+    font-family: inherit;
+}
+
+.nav-avatar-menu a:hover,
+.nav-avatar-menu .nav-avatar-menu-item:hover {
     background: var(--accent-soft);
     color: var(--accent-dark);
 }
 
-.nav .personalize-btn {
+.nav .nav-create-toggle {
     background: transparent;
     border: 1px solid transparent;
     color: var(--text);
@@ -263,13 +274,25 @@ html {
     transition: all var(--transition);
 }
 
-.nav .personalize-btn:hover {
+.nav .nav-create-toggle:hover {
     background: var(--accent-soft);
     color: var(--accent);
 }
 
+.nav .nav-create-toggle.active {
+    color: #fff;
+    background: var(--accent);
+    border-color: var(--accent);
+}
+
 .nav-dropdown {
     position: relative;
+}
+
+/* 「创作」下拉菜单向左对齐按钮（头像/个性化菜单默认右对齐） */
+.nav-create .nav-dropdown-menu {
+    left: 0;
+    right: auto;
 }
 
 .nav-dropdown-caret {
@@ -734,6 +757,10 @@ html {
     color: var(--accent);
 }
 
+.post-stat-view svg {
+    color: var(--text-muted);
+}
+
 .post-excerpt {
     color: var(--text-secondary);
     font-size: 0.95rem;
@@ -816,6 +843,18 @@ html {
     margin-bottom: 28px;
 }
 
+.post-views {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.post-views svg {
+    display: block;
+    flex-shrink: 0;
+    color: var(--text-muted);
+}
+
 .post-content {
     font-family: var(--serif);
     font-size: 1.05rem;
@@ -885,54 +924,23 @@ html {
 
 /* ========== 表单（编辑器） ========== */
 .editor-card {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: var(--radius);
-    padding: 32px 30px;
+    padding: 14px 20px;
     box-shadow: var(--shadow);
 }
 
 .editor-card h1 {
-    font-family: var(--serif);
-    font-size: 1.5rem;
-    font-weight: 700;
-    margin-bottom: 24px;
-}
-
-.editor-meta {
-    display: flex;
-    gap: 20px;
-    align-items: stretch;
-}
-
-.editor-meta-left,
-.editor-meta-right {
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-}
-
-.editor-meta-right .form-group {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    margin-bottom: 0;
-}
-
-.editor-meta-right textarea {
-    flex: 1;
-    resize: vertical;
-}
-
-.editor-meta-row {
-    display: flex;
-    gap: 16px;
-}
-
-.editor-meta-half {
-    flex: 1;
-    min-width: 0;
+    font-family: var(--sans);
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    margin: 0;
 }
 
 .form-group {
@@ -978,9 +986,9 @@ html {
 }
 
 #summary {
-    min-height: 76px;
+    min-height: 0;
     font-family: var(--sans);
-    line-height: 1.7;
+    line-height: 1.5;
 }
 
 .form-actions {
@@ -990,20 +998,17 @@ html {
 }
 
 .editor-footer {
+    flex-shrink: 0;
     display: flex;
     align-items: center;
     justify-content: space-between;
     flex-wrap: wrap;
-    gap: 12px 16px;
-    margin-top: 20px;
-    padding: 12px 16px;
-    position: sticky;
-    bottom: 0;
-    background: var(--surface);
+    gap: 6px 16px;
+    margin-top: 10px;
+    padding: 7px 12px;
+    background: var(--bg);
     border: 1px solid var(--border);
-    border-radius: var(--radius);
-    box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.06);
-    z-index: 20;
+    border-radius: 8px;
 }
 
 .editor-footer .form-actions {
@@ -1345,11 +1350,11 @@ html {
 
 .markdown-editor {
     display: flex;
+    flex: 1 1 auto;
+    min-height: 0;
     border: 1px solid var(--border);
     border-radius: 0 0 8px 8px;
     overflow: hidden;
-    height: 82vh;
-    min-height: 520px;
 }
 
 .markdown-editor-pane {
@@ -1385,6 +1390,8 @@ html {
     text-align: left;
     background: none;
     border: none;
+    /* 预留高亮竖条的位置：否则点亮瞬间整列文字右移 2px，目录会「抖」一下 */
+    border-left: 2px solid transparent;
     border-radius: 6px;
     padding: 5px 10px;
     font-family: var(--sans);
@@ -1395,12 +1402,20 @@ html {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    transition: color 0.12s, background 0.12s;
+    transition: color 0.12s, background 0.12s, border-color 0.12s;
 }
 
 .toc-item:hover {
     color: var(--accent);
     background: var(--accent-soft);
+}
+
+/* 光标所在章节：与文章页 .post-toc-link.active 同一套语言（竖条 + 暖底 + 加粗） */
+.toc-item.is-active {
+    color: var(--accent-dark);
+    background: var(--accent-soft);
+    border-left-color: var(--accent);
+    font-weight: 600;
 }
 
 .toc-empty {
@@ -1500,8 +1515,16 @@ html {
     opacity: 1;
 }
 
+/* 选区配色：输入框自身的字形是「透明」的，可见文字全部来自下层高亮层。
+   若 ::selection 让输入框画出不透明的前景色（全局 ::selection 的
+   color: var(--accent-dark) 就是），等于把下层那层语法配色整片盖住 ——
+   选中注释时会「突然变正体、变红棕」，因为压上来的是等宽正体的字形。
+   正解：前景显式保持透明，只画半透明底色，让下层语法色（含注释的斜体灰）透出来。
+   ⚠ 不要在这里写白色/深色前景，那会重现这个 bug。 */
 .markdown-editor-input textarea::selection {
-    background: rgba(59, 130, 246, 0.22);
+    background: rgba(59, 130, 246, 0.24);
+    color: transparent;
+    -webkit-text-fill-color: transparent;
 }
 
 .markdown-editor-input textarea:focus {
@@ -1515,7 +1538,7 @@ html {
 .code-editor-highlight .hljs-keyword,
 .code-editor-highlight .hljs-formula { color: #d73a49; }
 .code-editor-highlight .hljs-comment,
-.code-editor-highlight .hljs-quote { color: #6a737d; font-style: italic; }
+.code-editor-highlight .hljs-quote { color: #6a737d; }
 .code-editor-highlight .hljs-name,
 .code-editor-highlight .hljs-section,
 .code-editor-highlight .hljs-selector-tag,
@@ -1557,6 +1580,12 @@ html {
     flex: 1;
     overflow-y: auto;
     padding: 16px 22px;
+    /* 关闭滚动锚定：编辑时每次输入都会全量重建预览 DOM，光标上方段落一折行，
+       Chrome 的滚动锚定就会自动补偿 scrollTop 来「保持阅读位置」，窄预览下
+       折行多、补偿量大，和光标跟随叠加就变成 486px 的上下乱跳（实测宽预览 0 跳、
+       窄预览 8 次方向反转）。预览的滚动应完全交给光标跟随逻辑，锚定在此是干扰源。
+       ⚠ 只对编辑器预览关，文章详情页的 .markdown-body 保留锚定（阅读场景它才有益）。 */
+    overflow-anchor: none;
 }
 
 .empty-preview {
@@ -1708,22 +1737,64 @@ body.post-page .markdown-body h6 {
 .markdown-body table {
     border-collapse: collapse;
     width: 100%;
-    margin: 1em 0;
-    font-size: 0.92rem;
+    margin: 1.3em 0;
+    font-size: 0.9rem;
     font-family: var(--sans);
+    /* 兜底：编辑器预览没有 .table-wrap 包裹，表格自己当滚动容器 */
     display: block;
     overflow-x: auto;
 }
 
-.markdown-body th,
-.markdown-body td {
-    border: 1px solid var(--border);
-    padding: 8px 12px;
-    text-align: left;
+/* 详情页：外层 .table-wrap 负责横向滚动，表格恢复真实布局，
+   才能做到「窄表格撑满、宽表格按内容展开并滚动」 */
+.markdown-body .table-wrap {
+    margin: 1.3em 0;
+    overflow-x: auto;
+    border-radius: 10px;
 }
 
-.markdown-body th { background: #f6f5f2; font-weight: 600; }
-.markdown-body tr:nth-child(even) td { background: #faf9f7; }
+.markdown-body .table-wrap > table {
+    display: table;
+    overflow: visible;
+    margin: 0;
+}
+
+/* 去掉竖线只留水平分隔：正文里更像排版，不像 Excel 截屏 */
+.markdown-body th,
+.markdown-body td {
+    border: none;
+    border-bottom: 1px solid var(--border);
+    padding: 10px 14px;
+    text-align: left;
+    vertical-align: top;
+}
+
+.markdown-body th:first-child,
+.markdown-body td:first-child {
+    padding-left: 0;
+}
+
+.markdown-body th {
+    background: transparent;
+    border-bottom: 1.5px solid #d8d4cc;
+    font-weight: 600;
+    font-size: 0.86em;
+    letter-spacing: 0.02em;
+    color: var(--text-secondary);
+    white-space: nowrap;
+}
+
+.markdown-body tbody tr {
+    transition: background-color var(--transition);
+}
+
+.markdown-body tbody tr:hover td {
+    background: #fbf7f2;
+}
+
+.markdown-body tbody tr:last-child td {
+    border-bottom: none;
+}
 
 .markdown-body input[type="checkbox"] { margin-right: 0.4em; }
 
@@ -1771,7 +1842,7 @@ body.post-page .markdown-body h6 {
         gap: 2px;
     }
     .site-header.site-header-pill .nav a,
-    .site-header.site-header-pill .nav .personalize-btn {
+    .site-header.site-header-pill .nav .nav-create-toggle {
         padding: 5px 9px;
         font-size: 0.85rem;
     }
@@ -2453,9 +2524,15 @@ input[readonly] {
 /* ========== 底部浮动互动栏 ========== */
 .floating-actions {
     position: fixed;
-    left: 50%;
+    /* 原来用 left:50% + translateX(-50%) 居中：fixed 定位下可用宽度会变成
+       「视口右半部分」，窄屏时三个按钮被挤到只剩 260px，文字被迫竖排换行。
+       改成左右贴边 + margin:auto + max-content，宽度按内容走。 */
+    left: 0;
+    right: 0;
     bottom: 24px;
-    transform: translateX(-50%);
+    margin: 0 auto;
+    width: max-content;
+    max-width: calc(100vw - 24px);
     display: flex;
     align-items: center;
     gap: 6px;
@@ -2482,6 +2559,7 @@ input[readonly] {
     color: var(--text-secondary);
     font-size: 0.9rem;
     font-weight: 600;
+    white-space: nowrap;
     cursor: pointer;
     font-family: inherit;
     transition: all 0.15s;
@@ -2693,7 +2771,7 @@ input[readonly] {
 }
 
 /* 首页双栏布局较宽，导航胶囊随内容宽度对齐 */
-.home-page {
+.dash-page {
     --header-width: 1060px;
 }
 
@@ -2827,24 +2905,28 @@ input[readonly] {
 }
 
 /* ========== 文章详情页：左侧目录 + 加宽正文 ========== */
+/* 宽度策略：卡片（视觉容器）尽量占满视口，但正文行宽控制在 820~870px ——
+   中文在这个宽度约 45~48 字/行，再宽就需要转头扫行，反而累。
+   所以加宽主要加在「卡片 + 内边距」上，而不是让文字无限拉长。 */
 .post-page {
-    --header-width: 1180px;   /* 导航胶囊跟随正文宽度对齐 */
+    --header-width: 1280px;   /* 导航胶囊跟随正文宽度对齐 */
 }
 
 .container-post {
-    max-width: 1180px;
+    max-width: 1280px;
 }
 
 /* 无目录时正文居中单列；有目录时 JS 给 .post-layout 加 has-toc 变双列 */
 .post-layout {
     display: grid;
-    grid-template-columns: minmax(0, 860px);
+    grid-template-columns: minmax(0, 960px);
     justify-content: center;
     align-items: start;
 }
 
+/* 236 + 32 + 960 = 1228 ≤ 容器内容宽 1280-48=1232 ⇒ 刚好放下，不溢出 */
 .post-layout.has-toc {
-    grid-template-columns: 236px minmax(0, 860px);
+    grid-template-columns: 236px minmax(0, 960px);
     gap: 32px;
 }
 
@@ -2918,9 +3000,31 @@ input[readonly] {
     font-size: 0.84rem;
 }
 
+/* 四级以下：缩进继续递进到侧栏（236px，内容宽约 208px）能容纳的上限，
+   字号与对比度逐级收敛 —— 既保证每个标题都能在目录里看到，
+   又不让长文的细碎小标题淹没主干层级。
+   注：.post-toc-link.active / :hover 特异性更高，高亮状态仍会盖回强调色。 */
+.post-toc-level-4 {
+    padding-left: 46px;
+    font-size: 0.82rem;
+    color: var(--text-muted);
+}
+
+.post-toc-level-5 {
+    padding-left: 56px;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+}
+
+.post-toc-level-6 {
+    padding-left: 64px;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+}
+
 /* 正文适度放大 */
 .post-page .post-full {
-    padding: 48px 44px;
+    padding: 52px 68px;
 }
 
 .post-page .post-full .post-title {
@@ -2931,11 +3035,155 @@ input[readonly] {
     font-size: 1.12rem;
 }
 
-/* 窄屏：收起目录，正文回到单列并收紧内边距 */
-@media (max-width: 1080px) {
+/* ---------- 详情页正文装饰 ---------- */
+
+/* 顶部阅读进度条：贴顶固定，用 transform 走合成层（比改 width 少一次重排） */
+.read-progress {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 3px;
+    transform: scaleX(0);
+    transform-origin: 0 50%;
+    background: linear-gradient(90deg, var(--accent), #f59e0b);
+    z-index: 120;
+    pointer-events: none;
+}
+
+/* 代码块：右上角常驻语言标签，hover 时淡出并换成一键复制 */
+.code-block {
+    position: relative;
+    margin: 1.2em 0;
+}
+
+.code-block pre {
+    margin: 0;
+    /* 给右上角的标签/按钮腾出一条「标题栏」空间，避免压住第一行代码 */
+    padding-top: 38px;
+}
+
+.code-lang {
+    position: absolute;
+    top: 13px;
+    right: 14px;
+    font-family: var(--sans);
+    font-size: 0.7rem;
+    line-height: 1;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #6e7681;
+    pointer-events: none;
+    user-select: none;
+    transition: opacity var(--transition);
+}
+
+.code-copy {
+    position: absolute;
+    top: 8px;
+    right: 10px;
+    padding: 3px 10px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.06);
+    color: #b9c0cb;
+    font-family: var(--sans);
+    font-size: 0.72rem;
+    line-height: 1.7;
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity var(--transition), background-color var(--transition), color var(--transition);
+}
+
+.code-block:hover .code-copy,
+.code-copy:focus-visible {
+    opacity: 1;
+}
+
+.code-block:hover .code-lang {
+    opacity: 0;
+}
+
+.code-copy:hover {
+    background: rgba(255, 255, 255, 0.15);
+    color: #fff;
+}
+
+.code-copy.ok {
+    color: #86efac;
+    border-color: rgba(134, 239, 172, 0.4);
+}
+
+/* 触屏没有 hover：复制按钮常驻，语言标签让位 */
+@media (hover: none) {
+    .code-copy {
+        opacity: 1;
+    }
+
+    .code-lang {
+        display: none;
+    }
+}
+
+/* 文末收束标记 */
+.post-end {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-top: 2.8em;
+    color: var(--text-muted);
+    font-family: var(--sans);
+    font-size: 0.78rem;
+    letter-spacing: 0.18em;
+    user-select: none;
+}
+
+.post-end::before,
+.post-end::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    /* 渐变要在 55% 前到达实色，否则整条线有一半是「几乎透明」，视觉上只剩短短一截 */
+    background: linear-gradient(90deg, transparent, var(--border) 55%);
+}
+
+.post-end::after {
+    background: linear-gradient(90deg, var(--border) 45%, transparent);
+}
+
+/* 超宽屏：卡片再放大一档，内边距同步加厚，正文行宽守在 840px 左右。
+   260 + 48 + 1060 = 1368 ≤ 容器内容宽 1460-48=1412，安全。 */
+@media (min-width: 1600px) {
+    .post-page {
+        --header-width: 1460px;
+    }
+
+    .container-post {
+        max-width: 1460px;
+    }
+
+    .post-layout {
+        grid-template-columns: minmax(0, 1060px);
+    }
+
+    .post-layout.has-toc {
+        grid-template-columns: 260px minmax(0, 1060px);
+        gap: 48px;
+    }
+
+    .post-page .post-full {
+        padding: 56px 110px;
+    }
+}
+
+/* 收起目录的断点要按「双列放得下」来定，而不是随便 1080：
+   双列需 236+32+960=1228 ⇒ 视口 ≥ 1228+48=1276。
+   若沿用 1080，1200px 左右的窗口会变成「双列把正文挤到 39 字/行，
+   比 1060px 单列还窄」——窗口更宽反而更难读。 */
+@media (max-width: 1279px) {
     .post-layout,
     .post-layout.has-toc {
-        grid-template-columns: minmax(0, 860px);
+        grid-template-columns: minmax(0, 960px);
         gap: 0;
     }
 
@@ -3824,27 +4072,133 @@ body.practice-page {
     color: var(--text-muted);
 }
 
+/* 学期分组头：整组折叠开关（▾ 展开 / ▸ 折叠）。
+   原为 <div>，改 <button> 后必须显式 font-family: inherit，否则会退回浏览器默认按钮字体 */
 .practice-semester {
-    margin: 10px 4px 6px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    margin: 10px 0 4px;
+    padding: 4px 6px;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    font-family: inherit;
     font-size: 12px;
     font-weight: 600;
     letter-spacing: 0.02em;
     color: var(--text-muted);
+    text-align: left;
+    cursor: pointer;
+    transition: var(--transition);
+}
+
+.practice-semester:hover {
+    background: var(--bg);
+    color: var(--text-secondary);
 }
 
 .practice-semester:first-child {
     margin-top: 0;
 }
 
+.practice-semester-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.practice-semester-count {
+    margin-left: auto;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-muted);
+    opacity: 0.7;
+    font-variant-numeric: tabular-nums;
+}
+
+/* 折叠箭头（学期头与章节行共用；已折叠时旋转 90° 指向右） */
+.practice-caret {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 12px;
+    height: 12px;
+    color: currentColor;
+    transition: transform 0.15s ease;
+}
+
+.practice-semester.is-collapsed .practice-caret {
+    transform: rotate(-90deg);
+}
+
+/* 章节行：折叠箭头 + 章节按钮（箭头与选中解耦 ⇒ 可单独折叠而不改当前题） */
+.practice-chapter-row {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding-left: 12px;   /* 相对学期缩进一级，体现层级 */
+}
+
+.practice-chapter-toggle {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 28px;
+    padding: 0;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: var(--transition);
+}
+
+.practice-chapter-toggle:hover {
+    background: var(--accent-soft);
+    color: var(--accent-dark);
+}
+
+/* 无题目的章节：箭头占位但不可点 */
+.practice-chapter-toggle.is-leaf {
+    visibility: hidden;
+    cursor: default;
+}
+
+.practice-chapter-row .practice-chapter {
+    flex: 1;
+    min-width: 0;
+}
+
+/* 章节标题：与题目列表同一套视觉语言——占满剩余宽度、最多两行（224px 栏内可完整显示
+   「移动语义与完美转发」这类 9 字标题，之前单行会被截成「移动语义与完…」） */
+.practice-chapter-title {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.35;
+}
+
 .practice-chapter {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
     width: 100%;
-    padding: 9px 12px;
+    padding: 9px 10px;
     border: 1px solid transparent;
     border-radius: var(--radius-sm);
     background: transparent;
+    font-family: inherit;
     color: var(--text-secondary);
     font-size: 14px;
     line-height: 1.4;
@@ -4146,36 +4500,76 @@ body.practice-page {
 }
 
 /* 客观题：填空题代码骨架 + 内嵌输入框 */
+/* 填空题代码框：外层只管边框圆角，滚动交给内层（横向长代码 + 纵向长文件） */
 .practice-blank-code {
     margin: 16px 0 0;
-    padding: 16px;
     background: var(--code-bg, rgba(0, 0, 0, 0.04));
     border: 1px solid var(--border);
     border-radius: var(--radius-sm);
-    overflow-x: auto;
-    font-size: 14px;
-    line-height: 2;
+    overflow: hidden;
+    font-size: 13.5px;
+    line-height: 1.75;
 }
 
-.practice-blank-code code {
+/* 源码阅读题动辄 40+ 行：限高 + 框内纵向滚动，避免把描述区撑爆 */
+.practice-blank-body {
+    max-height: 440px;
+    overflow: auto;
+    padding: 10px 0;
+}
+
+.practice-blank-line {
+    display: flex;
+    gap: 12px;
+    padding-right: 16px;
+}
+
+.practice-blank-line:hover {
+    background: rgba(127, 127, 127, 0.07);
+}
+
+.practice-blank-ln {
+    flex: 0 0 auto;
+    min-width: 3.2ch;
+    padding-left: 12px;
+    text-align: right;
+    font-family: ui-monospace, SFMono-Regular, Consolas, 'Courier New', monospace;
+    color: var(--text-muted);
+    user-select: none;
+}
+
+.practice-blank-text {
+    flex: 1 1 auto;
+    white-space: pre;
     font-family: ui-monospace, SFMono-Regular, Consolas, 'Courier New', monospace;
     color: var(--text);
-    white-space: pre;
+}
+
+/* 填空题：从代码框里抽出来的"任务说明"（正文，不在代码框中） */
+.practice-blank-note {
+    margin: 0 0 12px;
+    padding: 8px 12px;
+    border-left: 3px solid var(--accent);
+    border-radius: var(--radius-sm);
+    background: var(--accent-soft);
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.6;
 }
 
 .practice-blank-input {
     display: inline-block;
-    width: 150px;
+    width: 148px;
     margin: 0 2px;
-    padding: 2px 8px;
+    padding: 1px 8px;
     border: 1px dashed var(--accent);
     border-radius: 4px;
     background: var(--accent-soft);
     color: var(--text);
     font-family: ui-monospace, SFMono-Regular, Consolas, 'Courier New', monospace;
-    font-size: 14px;
-    line-height: 1.4;
-    vertical-align: baseline;
+    font-size: 13px;
+    line-height: 1.5;
+    vertical-align: middle;
 }
 
 .practice-blank-input:focus {
@@ -4306,7 +4700,8 @@ body.practice-page .site-footer {
     min-height: 0;
     margin: 0;
     display: grid;
-    grid-template-columns: 200px minmax(0, 1fr);
+    /* 侧栏 224px：题目标题需要宽度（最长 24 字两行可放下）；≤1200 窄屏回落 200px */
+    grid-template-columns: 224px minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr);
     gap: 16px;
     align-items: stretch;
@@ -4344,16 +4739,25 @@ body.practice-page .site-footer {
     font-variant-numeric: tabular-nums;
 }
 
+/* 已完成过的章节：计数显示「已完成/总数」并染成功色（激活态的 accent 优先，见下条特异性更高） */
+.practice-chapter-count.has-done {
+    color: var(--ok);
+}
+
 .practice-chapter.active .practice-chapter-count {
     color: var(--accent);
 }
 
-/* 左栏题目列表（当前章展开） */
+/* 左栏题目列表（当前章展开）：相对章节再缩进一级，并加左侧引导线
+   注：侧栏 224px，缩进过大会把题目标题挤没，这里收窄到 20px 保留层级感即可；
+   引导线用 1px 淡色，只做视觉从属提示，不与标题抢注意力 */
 .practice-ex-list {
     display: flex;
     flex-direction: column;
     gap: 1px;
-    margin: 2px 0 6px;
+    margin: 2px 0 8px 20px;
+    padding-left: 8px;
+    border-left: 1px solid var(--border);
 }
 
 .practice-ex-item {
@@ -4361,7 +4765,7 @@ body.practice-page .site-footer {
     align-items: center;
     gap: 9px;
     width: 100%;
-    padding: 7px 10px 7px 14px;
+    padding: 7px 10px 7px 10px;
     border: 1px solid transparent;
     border-radius: var(--radius-sm);
     background: transparent;
@@ -4375,6 +4779,7 @@ body.practice-page .site-footer {
 
 .practice-ex-item:hover {
     background: var(--bg);
+    color: var(--text);
 }
 
 .practice-ex-item.current {
@@ -4404,22 +4809,18 @@ body.practice-page .site-footer {
     opacity: 1;
 }
 
-.practice-ex-badge {
-    flex-shrink: 0;
-    padding: 1px 6px;
-    border-radius: 5px;
-    background: var(--accent-soft);
-    color: var(--accent-dark);
-    font-size: 11px;
-    font-weight: 600;
-    line-height: 1.6;
-}
-
+/* 题目标题占满剩余宽度（题型徽章已移除，不再挤压标题）
+   200px 侧栏放不下整行长标题（最长 32 字）⇒ 最多两行 + 省略号，悬停 title 看全称 */
 .practice-ex-title {
+    flex: 1 1 auto;
     min-width: 0;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
     overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.35;
 }
 
 /* 右栏工作台 */
@@ -4441,6 +4842,49 @@ body.practice-page .site-footer {
     min-height: 28px;
 }
 
+/* 上一题 / 下一题：题目头最左侧的切题按钮（LeetCode 式） */
+.practice-nav {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.practice-nav-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 1px solid var(--card-border);
+    border-radius: 8px;
+    background: var(--card-bg);
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: var(--transition);
+}
+
+.practice-nav-btn:hover:not(:disabled) {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent-dark);
+}
+
+.practice-nav-btn:active:not(:disabled) {
+    transform: scale(0.94);
+}
+
+.practice-nav-btn:disabled {
+    opacity: 0.38;
+    cursor: default;
+}
+
+/* 题目头与切题按钮之间留一条细分隔，视觉上分组 */
+.practice-nav + .practice-badge {
+    margin-left: 2px;
+}
+
 .practice-badge {
     flex-shrink: 0;
     padding: 2px 9px;
@@ -4452,6 +4896,10 @@ body.practice-page .site-footer {
 }
 
 .practice-work-title {
+    min-width: 0;                   /* 允许在 flex 头里收缩，避免长标题把右侧定位挤出视野 */
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     font-size: 1.15rem;
     font-weight: 700;
     color: var(--text);
@@ -4903,15 +5351,115 @@ body.practice-page .site-footer {
 /* ===== 写代码题：IDE 观感代码编辑器（行号槽 + 高亮叠加层 + 状态栏） ===== */
 /* 配色沿用站点代码块（.markdown-body pre）的深色基调，保持视觉连续 */
 .practice-code {
+    /* 默认主题 = Dark+（VS Code Dark+）；其余主题由 #codeShell[data-editor-theme=...] 覆盖。
+       所有颜色走变量，便于一套结构切换多套配色。 */
+    --c-bg: #1f2328;
+    --c-bar: #171a1f;
+    --c-border: #2d323b;
+    --c-gutter-bg: #1b1f24;
+    --c-gutter-fg: #4b5563;
+    --c-text: #d4d4d4;
+    --c-caret: #e8e8e8;
+    --c-current: rgba(255, 255, 255, 0.045);
+    --c-sel: rgba(38, 79, 120, 0.55);
+    --c-placeholder: #5c6370;
+    --c-tip: #6b7480;
+    --c-file: #c9cfd8;
+    --c-scroll: #3a4048;
+    --c-focus: rgba(194, 65, 12, 0.55);
+    --c-tok-comment: #6a9955;
+    --c-tok-keyword: #569cd6;
+    --c-tok-type: #4ec9b0;
+    --c-tok-number: #b5cea8;
+    --c-tok-string: #ce9178;
+    --c-tok-function: #dcdcaa;
+    --c-tok-variable: #9cdcfe;
+    /* 代码字体度量：字号可由顶栏 A− / A+ 调整（JS 把 --c-fs 内联写到 #codeShell）。
+       高亮层、行号槽、输入框三者共用这两个变量 ⇒ 改一处三者同步，不会错位。 */
+    --c-fs: 13px;
+    --c-lh: 1.6;
     display: flex;
     flex-direction: column;
     flex: 1;
     min-height: 0;
     margin: 12px 20px;
-    border: 1px solid #2d323b;
+    border: 1px solid var(--c-border);
     border-radius: var(--radius-sm);
-    background: #1f2328;
+    background: var(--c-bg);
     overflow: hidden;
+}
+
+/* 主题切换：Light+ / Solarized Dark / Monokai（仅覆盖颜色变量，结构不变） */
+#codeShell[data-editor-theme="light"] {
+    --c-bg: #ffffff;
+    --c-bar: #f3f3f3;
+    --c-border: #e1e4e8;
+    --c-gutter-bg: #f3f3f3;
+    --c-gutter-fg: #c0c4cc;
+    --c-text: #24292e;
+    --c-caret: #1e1e1e;
+    --c-current: rgba(0, 0, 0, 0.04);
+    --c-sel: rgba(173, 214, 255, 0.6);
+    --c-placeholder: #a0a6ad;
+    --c-tip: #6a737d;
+    --c-file: #24292e;
+    --c-scroll: #d0d7de;
+    --c-focus: rgba(31, 136, 61, 0.55);
+    --c-tok-comment: #6a737d;
+    --c-tok-keyword: #d73a49;
+    --c-tok-type: #e36209;
+    --c-tok-number: #005cc5;
+    --c-tok-string: #032f62;
+    --c-tok-function: #6f42c1;
+    --c-tok-variable: #e36209;
+}
+
+#codeShell[data-editor-theme="solarized"] {
+    --c-bg: #002b36;
+    --c-bar: #073642;
+    --c-border: #073642;
+    --c-gutter-bg: #073642;
+    --c-gutter-fg: #586e75;
+    --c-text: #93a1a1;
+    --c-caret: #eee8d5;
+    --c-current: rgba(147, 161, 161, 0.10);
+    --c-sel: rgba(38, 139, 210, 0.35);
+    --c-placeholder: #586e75;
+    --c-tip: #586e75;
+    --c-file: #93a1a1;
+    --c-scroll: #073642;
+    --c-focus: rgba(38, 139, 210, 0.6);
+    --c-tok-comment: #586e75;
+    --c-tok-keyword: #859900;
+    --c-tok-type: #b58900;
+    --c-tok-number: #2aa198;
+    --c-tok-string: #2aa198;
+    --c-tok-function: #268bd2;
+    --c-tok-variable: #b58900;
+}
+
+#codeShell[data-editor-theme="monokai"] {
+    --c-bg: #272822;
+    --c-bar: #1e1f1b;
+    --c-border: #3e3d32;
+    --c-gutter-bg: #1e1f1b;
+    --c-gutter-fg: #75715e;
+    --c-text: #f8f8f2;
+    --c-caret: #f8f8f2;
+    --c-current: rgba(255, 255, 255, 0.06);
+    --c-sel: rgba(73, 72, 62, 0.99);
+    --c-placeholder: #75715e;
+    --c-tip: #75715e;
+    --c-file: #f8f8f2;
+    --c-scroll: #3e3d32;
+    --c-focus: rgba(249, 38, 114, 0.5);
+    --c-tok-comment: #75715e;
+    --c-tok-keyword: #f92672;
+    --c-tok-type: #66d9ef;
+    --c-tok-number: #ae81ff;
+    --c-tok-string: #e6db74;
+    --c-tok-function: #a6e22e;
+    --c-tok-variable: #f8f8f2;
 }
 
 /* 顶部标签条：文件名 + 运行快捷键提示 */
@@ -4922,10 +5470,17 @@ body.practice-page .site-footer {
     justify-content: space-between;
     gap: 12px;
     padding: 8px 14px;
-    background: #171a1f;
-    border-bottom: 1px solid #2d323b;
+    background: var(--c-bar);
+    border-bottom: 1px solid var(--c-border);
     font-size: 12px;
-    color: #8b94a3;
+    color: var(--c-tip);
+}
+
+.practice-code-bar-left {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
 }
 
 .practice-code-file {
@@ -4933,7 +5488,7 @@ body.practice-page .site-footer {
     align-items: center;
     gap: 8px;
     font-weight: 600;
-    color: #c9cfd8;
+    color: var(--c-file);
 }
 
 .practice-code-dot {
@@ -4944,7 +5499,116 @@ body.practice-page .site-footer {
 }
 
 .practice-code-tip {
-    color: #6b7480;
+    color: var(--c-tip);
+}
+
+/* 顶栏右侧：编辑器主题 + 代码字号（VS Code 状态栏两个迷你控件的合体） */
+.practice-code-tools {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    flex-shrink: 0;
+}
+
+.practice-code-theme {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+.practice-code-theme-label {
+    color: var(--c-tip);
+    font-size: 11px;
+    user-select: none;
+}
+
+.practice-code-theme-select {
+    appearance: none;
+    -webkit-appearance: none;
+    font: inherit;
+    font-size: 12px;
+    line-height: 1.4;
+    padding: 3px 22px 3px 8px;
+    border: 1px solid var(--c-border);
+    border-radius: var(--radius-sm);
+    background: var(--c-gutter-bg);
+    color: var(--c-file);
+    cursor: pointer;
+    transition: border-color var(--transition), background var(--transition);
+    /* 下拉箭头（用内联 SVG，跟随当前前景色） */
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'><path d='M1 1l4 4 4-4' fill='none' stroke='%238b94a3' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/></svg>");
+    background-repeat: no-repeat;
+    background-position: right 7px center;
+}
+
+.practice-code-theme-select:hover {
+    border-color: var(--accent);
+}
+
+.practice-code-theme-select:focus-visible {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px var(--c-focus);
+}
+
+/* 字号步进器：A− 13 A+（值用等宽数字，调的时候不抖动） */
+.practice-code-font {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+}
+
+.practice-code-font-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    min-width: 26px;
+    height: 22px;
+    padding: 0 6px;
+    font: inherit;
+    font-size: 11.5px;
+    font-weight: 600;
+    line-height: 1;
+    color: var(--c-file);
+    background: var(--c-gutter-bg);
+    border: 1px solid var(--c-border);
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: border-color var(--transition), background var(--transition), color var(--transition);
+}
+
+.practice-code-font-sign {
+    font-size: 12.5px;
+    line-height: 1;
+}
+
+.practice-code-font-btn:hover:not(:disabled) {
+    border-color: var(--accent);
+    color: var(--accent);
+}
+
+.practice-code-font-btn:focus-visible {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px var(--c-focus);
+}
+
+.practice-code-font-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.practice-code-font-val {
+    min-width: 20px;
+    text-align: center;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    color: var(--c-file);
+    user-select: none;
+    -webkit-user-select: none;
 }
 
 /* 编辑区：左行号槽 + 右（高亮层叠 textarea） */
@@ -4961,11 +5625,11 @@ body.practice-page .site-footer {
     padding: 12px 10px;
     text-align: right;
     font-family: 'SFMono-Regular', 'SF Mono', Consolas, 'Liberation Mono', Menlo, monospace;
-    font-size: 13px;
-    line-height: 1.6;
-    color: #4b5563;
-    background: #1b1f24;
-    border-right: 1px solid #2d323b;
+    font-size: var(--c-fs);
+    line-height: var(--c-lh);
+    color: var(--c-gutter-fg);
+    background: var(--c-gutter-bg);
+    border-right: 1px solid var(--c-border);
     overflow: hidden;
     user-select: none;
     -webkit-user-select: none;
@@ -4985,8 +5649,8 @@ body.practice-page .site-footer {
     top: 0;
     left: 0;
     right: 0;
-    height: 20.8px;
-    background: rgba(255, 255, 255, 0.045);
+    height: calc(var(--c-fs) * var(--c-lh));   /* 与行高同源，随字号缩放（JS 另会内联写精确值） */
+    background: var(--c-current);
     pointer-events: none;
     z-index: 0;
     will-change: transform;
@@ -5003,8 +5667,8 @@ body.practice-page .site-footer {
     box-sizing: border-box;
     padding: 12px 14px;
     font-family: 'SFMono-Regular', 'SF Mono', Consolas, 'Liberation Mono', Menlo, monospace;
-    font-size: 13px;
-    line-height: 1.6;
+    font-size: var(--c-fs);
+    line-height: var(--c-lh);
     tab-size: 4;
     white-space: pre;
 }
@@ -5016,7 +5680,7 @@ body.practice-page .site-footer {
     z-index: 1;
     overflow: hidden;
     pointer-events: none;
-    color: #d4d4d4;
+    color: var(--c-text);
 }
 
 .practice-code-hl code {
@@ -5027,6 +5691,15 @@ body.practice-page .site-footer {
     white-space: pre;
     background: transparent;
     color: inherit;
+    /* 高亮层不做二次滚动，靠 JS 用 transform 跟随输入框的 scrollTop/scrollLeft 平移。
+       原因见 syncCodeScroll()：输入框自带滚动条各占 10px，高亮层没有，
+       若靠 scrollTop 同步会在滚动极限处被 clamp ⇒ 文字与光标错位。 */
+    will-change: transform;
+}
+
+/* 行号槽内层：与高亮层同理，用 transform 跟随滚动 */
+.practice-code-gutter-inner {
+    will-change: transform;
 }
 
 .practice-code-input {
@@ -5037,26 +5710,26 @@ body.practice-page .site-footer {
     background: transparent;
     color: transparent;
     -webkit-text-fill-color: transparent;
-    caret-color: #e8e8e8;
+    caret-color: var(--c-caret);
     scrollbar-width: thin;
-    scrollbar-color: #3a4048 transparent;
+    scrollbar-color: var(--c-scroll) transparent;
 }
 
 .practice-code-input::placeholder {
-    color: #5c6370;
-    -webkit-text-fill-color: #5c6370;
+    color: var(--c-placeholder);
+    -webkit-text-fill-color: var(--c-placeholder);
     opacity: 1;
 }
 
-/* 选区配色对齐 VS Code Dark+（#264F78）。旧值 0.3 透明蓝太淡：
-   选中的范围看不出来，字又被洗白、同样看不清。
-   ⚠ 输入框自身的字是透明的（字形由下层高亮层提供），
-   所以必须显式给 ::selection 写 -webkit-text-fill-color 才能真正改掉选中文字的颜色
-   —— 只写 color 是不生效的（WebKit / Blink 的已知行为） */
+/* 选区配色对齐 VS Code Dark+（#264F78）。
+   输入框自身的字是「透明」的，字形由下层高亮层提供。
+   ⚠ 若把 ::selection 的文字填成不透明白色，会把下层高亮层的语法配色（含注释的
+     绿色斜体）整片盖掉 —— 选中注释时会「突然变正体、变白」。这是历史 bug。
+   正解：选区底色用半透明蓝，让下层语法色透出来；文字保持透明，交给高亮层显色。 */
 .practice-code-input::selection {
-    background: #264f78;
-    color: #ffffff;
-    -webkit-text-fill-color: #ffffff;
+    background: var(--c-sel);
+    color: transparent;
+    -webkit-text-fill-color: transparent;
 }
 
 .practice-code-input::-webkit-scrollbar {
@@ -5065,7 +5738,7 @@ body.practice-page .site-footer {
 }
 
 .practice-code-input::-webkit-scrollbar-thumb {
-    background: #3a4048;
+    background: var(--c-scroll);
     border-radius: 5px;
 }
 
@@ -5074,7 +5747,7 @@ body.practice-page .site-footer {
 }
 
 .practice-code-body:focus-within {
-    box-shadow: inset 0 0 0 1px rgba(194, 65, 12, 0.55);
+    box-shadow: inset 0 0 0 1px var(--c-focus);
 }
 
 /* 底部状态栏：光标位置 + 语言信息 */
@@ -5085,33 +5758,33 @@ body.practice-page .site-footer {
     justify-content: space-between;
     gap: 12px;
     padding: 6px 14px;
-    background: #171a1f;
-    border-top: 1px solid #2d323b;
+    background: var(--c-bar);
+    border-top: 1px solid var(--c-border);
     font-size: 11.5px;
-    color: #6b7480;
+    color: var(--c-tip);
     font-variant-numeric: tabular-nums;
 }
 
-/* 高亮层内的 C++ token 配色：对齐 VS Code Dark+ 色板 */
+/* 高亮层内的 C++ token 配色：随主题切换（变量见 .practice-code 与各 data-editor-theme） */
 .practice-code-hl .hljs-comment,
-.practice-code-hl .hljs-quote { color: #6a9955; font-style: italic; }
+.practice-code-hl .hljs-quote { color: var(--c-tok-comment); }
 
 /* 关键字 / 字面量 / 预处理：蓝 */
 .practice-code-hl .hljs-keyword,
 .practice-code-hl .hljs-literal,
 .practice-code-hl .hljs-name,
 .practice-code-hl .hljs-symbol,
-.practice-code-hl .hljs-meta { color: #569cd6; }
+.practice-code-hl .hljs-meta { color: var(--c-tok-keyword); }
 
 /* 类型 / 内置：青绿 */
 .practice-code-hl .hljs-type,
 .practice-code-hl .hljs-built_in,
 .practice-code-hl .hljs-class,
-.practice-code-hl .hljs-title.class_ { color: #4ec9b0; }
+.practice-code-hl .hljs-title.class_ { color: var(--c-tok-type); }
 
 /* 数字：浅绿 */
 .practice-code-hl .hljs-number,
-.practice-code-hl .hljs-bullet { color: #b5cea8; }
+.practice-code-hl .hljs-bullet { color: var(--c-tok-number); }
 
 /* 字符串 / 正则 / 属性：橙棕 */
 .practice-code-hl .hljs-string,
@@ -5120,13 +5793,13 @@ body.practice-page .site-footer {
 .practice-code-hl .hljs-attribute,
 .practice-code-hl .hljs-addition,
 .practice-code-hl .hljs-selector-attr,
-.practice-code-hl .hljs-selector-pseudo { color: #ce9178; }
+.practice-code-hl .hljs-selector-pseudo { color: var(--c-tok-string); }
 
 /* 函数名：黄 */
 .practice-code-hl .hljs-title,
 .practice-code-hl .hljs-title.function_,
 .practice-code-hl .hljs-function .hljs-title,
-.practice-code-hl .hljs-section { color: #dcdcaa; }
+.practice-code-hl .hljs-section { color: var(--c-tok-function); }
 
 /* 变量 / 参数 / 其它辅助 token：浅蓝 */
 .practice-code-hl .hljs-variable,
@@ -5141,7 +5814,7 @@ body.practice-page .site-footer {
 .practice-code-hl .hljs-doctag,
 .practice-code-hl .hljs-formula,
 .practice-code-hl .hljs-subst,
-.practice-code-hl .hljs-deletion { color: #9cdcfe; }
+.practice-code-hl .hljs-deletion { color: var(--c-tok-variable); }
 
 /* 窄屏回落：编辑器不再撑满高度，改固定高度（行号与高亮仍同步滚动） */
 @media (max-width: 1200px) {
@@ -5151,6 +5824,27 @@ body.practice-page .site-footer {
 
     .practice-code-main {
         min-height: 340px;
+    }
+}
+
+/* 小屏（手机上编辑器顶栏放不下「文件名 + 运行提示 + 主题 + 字号」一行）：
+   顶栏折成两行 —— 第一行文件名与运行提示，第二行主题与字号，避免提示被压成竖排。
+   ⚠ 必须排在上方 .practice-code-bar 等规则之后（同特异性「后写胜出」）。 */
+@media (max-width: 640px) {
+    .practice-code-bar {
+        flex-wrap: wrap;
+        row-gap: 8px;
+        padding: 8px 10px;
+    }
+
+    .practice-code-bar-left,
+    .practice-code-tools {
+        flex: 1 1 100%;
+    }
+
+    .practice-code-tools {
+        justify-content: space-between;
+        gap: 8px;
     }
 }
 
@@ -5211,4 +5905,1446 @@ body.practice-page .site-footer {
 .practice-tab.has-result-fail .practice-tab-dot {
     opacity: 1;
     background: var(--danger, #dc2626);
+}
+
+/* ============================================================
+   首页 Dashboard：深空科技感 · 一屏三岛
+   作用域限定 body.dash-page，其余页面保持原浅色；
+   文章列表页 /posts 只需对齐导航宽度。
+   三岛配色：文章=天青 / 每日一题=紫罗兰 / 练习闯关=薄荷
+   ============================================================ */
+body.list-page {
+    --header-width: 1060px;
+}
+
+body.dash-page {
+    --bg: #05070d;
+    --surface: #0b0f19;
+    --text: #e8edf7;
+    --text-secondary: #9aa8c0;
+    --text-muted: #7e8fa8;
+    --border: rgba(120, 165, 220, 0.14);
+    --accent: #38bdf8;
+    --accent-dark: #7dd3fc;
+    --accent-soft: rgba(56, 189, 248, 0.14);
+    --card-bg: rgba(11, 15, 25, 0.62);
+    --card-border: rgba(120, 165, 220, 0.14);
+    --nav-bg: rgba(9, 13, 22, 0.55);
+    --danger: #f87171;
+    --danger-soft: rgba(248, 113, 113, 0.14);
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+    --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.45);
+    --shadow-lg: 0 18px 48px rgba(0, 0, 0, 0.55);
+    --mono: ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, Consolas, 'Liberation Mono', monospace;
+    /* 铺满屏幕：导航胶囊与内容同宽 */
+    --header-width: min(1840px, calc(100vw - 44px));
+    position: relative;
+    overflow-x: hidden;
+    /* 强制深空底色：覆盖 background.js 可能设置的背景图 */
+    background: var(--bg) !important;
+    color: var(--text);
+}
+
+/* ---------- 背景：三团极光 + 网格 ---------- */
+body.dash-page::before {
+    content: "";
+    position: fixed;
+    inset: -10%;
+    z-index: 0;
+    pointer-events: none;
+    background:
+        radial-gradient(42% 44% at 12% 4%, rgba(56, 189, 248, 0.34), transparent 68%),
+        radial-gradient(38% 40% at 88% 0%, rgba(167, 139, 250, 0.30), transparent 68%),
+        radial-gradient(46% 48% at 86% 96%, rgba(52, 211, 153, 0.24), transparent 68%),
+        linear-gradient(180deg, #060a14 0%, #04060b 55%, #060a14 100%);
+    animation: homeAurora 38s ease-in-out infinite alternate;
+}
+
+body.dash-page::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background-image:
+        linear-gradient(rgba(120, 170, 230, 0.075) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(120, 170, 230, 0.075) 1px, transparent 1px);
+    background-size: 72px 72px;
+    -webkit-mask-image: radial-gradient(130% 85% at 50% 0%, #000 12%, transparent 78%);
+    mask-image: radial-gradient(130% 85% at 50% 0%, #000 12%, transparent 78%);
+}
+
+@keyframes homeAurora {
+    from { transform: translate3d(0, 0, 0) scale(1); }
+    to   { transform: translate3d(-2%, 1.5%, 0) scale(1.06); }
+}
+
+/* 内容层压在背景之上（不能笼统写 > *，否则会把 sticky 导航改成 relative） */
+body.dash-page > main,
+body.dash-page > footer {
+    position: relative;
+    z-index: 1;
+}
+
+/* 深色滚动条与选区 */
+body.dash-page ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+}
+body.dash-page ::-webkit-scrollbar-thumb {
+    background: rgba(120, 165, 220, 0.22);
+    border-radius: 999px;
+}
+body.dash-page ::-webkit-scrollbar-thumb:hover {
+    background: rgba(120, 165, 220, 0.36);
+}
+body.dash-page ::selection {
+    background: rgba(56, 189, 248, 0.32);
+    color: #ffffff;
+}
+
+/* ---------- 导航：常驻玻璃胶囊 ---------- */
+body.dash-page .site-header {
+    background: transparent;
+    border-bottom-color: transparent;
+}
+
+body.dash-page .site-header-pill {
+    background: rgba(9, 13, 22, 0.55);
+    border-color: rgba(120, 170, 230, 0.14);
+    border-radius: 999px;
+    backdrop-filter: blur(20px) saturate(160%);
+    -webkit-backdrop-filter: blur(20px) saturate(160%);
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.06),
+        0 12px 32px -20px rgba(0, 0, 0, 0.9);
+}
+
+body.dash-page .site-header-pill.scrolled {
+    background: rgba(9, 13, 22, 0.80);
+    border-color: rgba(120, 170, 230, 0.22);
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.06),
+        0 16px 42px -22px rgba(0, 0, 0, 0.95);
+}
+
+body.dash-page .site-header-pill .site-title {
+    color: #eaf2ff;
+    letter-spacing: 0.01em;
+}
+
+body.dash-page .nav a,
+body.dash-page .nav .nav-create-toggle {
+    color: var(--text-secondary);
+}
+
+body.dash-page .nav a:hover,
+body.dash-page .nav .nav-create-toggle:hover {
+    color: #ffffff;
+    background: rgba(255, 255, 255, 0.07);
+}
+
+body.dash-page .nav a.active {
+    color: #04121c;
+    background: linear-gradient(180deg, #7dd3fc, #38bdf8);
+    border-color: transparent;
+    box-shadow: 0 6px 18px -8px rgba(56, 189, 248, 0.9);
+}
+
+/* ---------- 布局：铺满一屏 ---------- */
+body.dash-page .container-home {
+    width: min(1840px, calc(100vw - 44px));
+    max-width: none;
+    margin: 0 auto;
+    padding: 12px 0 20px;
+}
+
+.home-dashboard {
+    display: grid;
+    grid-template-columns: minmax(0, 1.55fr) minmax(320px, 1fr);
+    gap: 20px;
+    align-items: stretch;
+    min-height: calc(100vh - 196px);
+    min-height: calc(100dvh - 196px);
+}
+
+.dash-col-side {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    min-width: 0;
+}
+
+.dash-col-side > .dash-card {
+    flex: 1 1 0;
+}
+
+/* ---------- 岛屿卡片 ---------- */
+.dash-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    height: 100%;
+    padding: 26px 28px;
+    border-radius: 26px;
+    border: 1px solid rgba(var(--island-rgb), 0.18);
+    background:
+        radial-gradient(125% 95% at 0% 0%, rgba(var(--island-rgb), 0.15), transparent 66%),
+        linear-gradient(158deg, rgba(var(--island-rgb), 0.07), rgba(11, 16, 28, 0.78) 44%, rgba(10, 14, 24, 0.92));
+    backdrop-filter: blur(22px) saturate(130%);
+    -webkit-backdrop-filter: blur(22px) saturate(130%);
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.07),
+        inset 0 0 70px rgba(var(--island-rgb), 0.05),
+        0 24px 56px -30px rgba(0, 0, 0, 0.95);
+    max-width: 100%;
+    overflow: hidden;
+}
+
+/* 顶边一线光：岛屿的"高光边缘" */
+.dash-card::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 1px;
+    background: linear-gradient(
+        90deg,
+        transparent 2%,
+        rgba(var(--island-rgb), 0.55) 24%,
+        rgba(255, 255, 255, 0.6) 50%,
+        rgba(var(--island-rgb), 0.45) 76%,
+        transparent 98%
+    );
+    opacity: 0.55;
+    transition: opacity var(--transition);
+}
+
+a.dash-card {
+    color: inherit;
+    transition:
+        transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1),
+        border-color 0.4s ease,
+        box-shadow 0.4s ease;
+}
+
+a.dash-card:hover {
+    transform: translateY(-4px);
+    border-color: rgba(var(--island-rgb), 0.42);
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.09),
+        inset 0 0 70px rgba(var(--island-rgb), 0.08),
+        0 30px 70px -34px rgba(var(--island-rgb), 0.7),
+        0 24px 56px -30px rgba(0, 0, 0, 0.95);
+}
+
+a.dash-card:hover::before {
+    opacity: 1;
+}
+
+a.dash-card:focus-visible {
+    outline: 2px solid rgba(var(--island-rgb), 0.65);
+    outline-offset: 4px;
+}
+
+/* 三岛配色 */
+.dash-posts {
+    --island: #38bdf8;
+    --island-rgb: 56, 189, 248;
+}
+
+.dash-daily {
+    --island: #a78bfa;
+    --island-rgb: 167, 139, 250;
+}
+
+.dash-practice {
+    --island: #34d399;
+    --island-rgb: 52, 211, 153;
+}
+
+/* 三岛各自的科技装饰（低透明度，只做边缘点缀，不压文字） */
+/* 文章：左侧光轨 */
+.dash-posts::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 28px;
+    bottom: 28px;
+    width: 2px;
+    border-radius: 0 2px 2px 0;
+    background: linear-gradient(180deg, transparent, rgba(var(--island-rgb), 0.8), transparent);
+    opacity: 0.7;
+    pointer-events: none;
+}
+
+/* 每日一题：右上斜向掠光 */
+.dash-daily::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(
+        118deg,
+        transparent 42%,
+        rgba(255, 255, 255, 0.035) 48%,
+        rgba(var(--island-rgb), 0.10) 52%,
+        transparent 60%
+    );
+}
+
+/* 练习闯关：右下同心环纹 */
+.dash-practice::after {
+    content: "";
+    position: absolute;
+    right: -70px;
+    bottom: -90px;
+    width: 320px;
+    height: 320px;
+    pointer-events: none;
+    background: repeating-radial-gradient(
+        circle at 50% 50%,
+        rgba(var(--island-rgb), 0.30) 0 1px,
+        transparent 1px 18px
+    );
+    -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 10%, transparent 68%);
+    mask-image: radial-gradient(circle at 50% 50%, #000 10%, transparent 68%);
+    opacity: 0.35;
+}
+
+/* ---------- 卡片头部 ---------- */
+.dash-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    margin-bottom: 8px;
+}
+
+.dash-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-family: var(--sans);
+    font-size: 1.12rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: var(--text);
+}
+
+.dash-title::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--island);
+    box-shadow: 0 0 10px 2px rgba(var(--island-rgb), 0.85);
+}
+
+.dash-more {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    border: 1px solid rgba(var(--island-rgb), 0.22);
+    background: rgba(var(--island-rgb), 0.08);
+    color: var(--text-secondary);
+    font-size: 0.78rem;
+    font-weight: 600;
+    white-space: nowrap;
+    transition: all var(--transition);
+}
+
+.dash-more:hover {
+    color: #ffffff;
+    border-color: rgba(var(--island-rgb), 0.5);
+    background: rgba(var(--island-rgb), 0.16);
+    box-shadow: 0 8px 22px -14px rgba(var(--island-rgb), 0.9);
+}
+
+/* ---------- 左栏：文章列表 ---------- */
+.dash-post-list {
+    list-style: none;
+    margin: 4px 0 0;
+    padding: 0;
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+}
+
+/* 每行等分剩余高度，分隔线才会均匀 */
+.dash-post-item {
+    display: flex;
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 56px;
+}
+
+.dash-post-item + .dash-post-item {
+    border-top: 1px solid rgba(120, 165, 220, 0.10);
+}
+
+.dash-post-link {
+    position: relative;
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    padding: 8px 10px 8px 4px;
+    border-radius: 14px;
+    transition: padding-left 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), background 0.3s ease;
+}
+
+/* 左侧电流条：hover 时点亮 */
+.dash-post-link::before {
+    content: "";
+    position: absolute;
+    left: -26px;
+    top: 50%;
+    width: 3px;
+    height: 0;
+    transform: translateY(-50%);
+    border-radius: 0 999px 999px 0;
+    background: var(--island);
+    box-shadow: 0 0 14px 1px rgba(var(--island-rgb), 0.9);
+    transition: height 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.dash-post-link:hover {
+    padding-left: 14px;
+    background: linear-gradient(90deg, rgba(var(--island-rgb), 0.10), transparent 72%);
+}
+
+.dash-post-link:hover::before {
+    height: 62%;
+}
+
+.dash-post-title {
+    min-width: 0;
+    overflow: hidden;
+    color: var(--text);
+    font-size: 1rem;
+    font-weight: 500;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    transition: color var(--transition);
+}
+
+.dash-post-link:hover .dash-post-title {
+    color: #ffffff;
+}
+
+.dash-post-side {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    flex-shrink: 0;
+}
+
+.dash-tag {
+    padding: 3px 9px;
+    border-radius: 999px;
+    border: 1px solid rgba(var(--island-rgb), 0.28);
+    background: rgba(var(--island-rgb), 0.12);
+    color: var(--island);
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+}
+
+.dash-post-date {
+    color: var(--text-muted);
+    font-family: var(--mono);
+    font-size: 0.74rem;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+}
+
+.dash-empty,
+.dash-loading {
+    padding: 22px 4px;
+    color: var(--text-muted);
+    font-size: 0.88rem;
+}
+
+.dash-foot {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px dashed rgba(120, 165, 220, 0.16);
+    color: var(--text-muted);
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.04em;
+}
+
+/* ---------- 右栏：每日一题 / 练习闯关 ---------- */
+.dash-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 16px;
+}
+
+/* 药丸标签（灵动岛内的"状态岛"） */
+.dash-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 4px 11px 4px 9px;
+    border-radius: 999px;
+    border: 1px solid rgba(var(--island-rgb), 0.28);
+    background: rgba(var(--island-rgb), 0.12);
+    color: var(--island);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+.dash-eyebrow::before {
+    content: "";
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: currentColor;
+    box-shadow: 0 0 8px 1px currentColor;
+}
+
+.dash-date,
+.dash-meta {
+    color: var(--text-muted);
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.03em;
+}
+
+.dash-daily-q {
+    display: -webkit-box;
+    margin: auto 0;
+    overflow: hidden;
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 1.18rem;
+    font-weight: 400;
+    line-height: 1.85;
+    white-space: pre-wrap;
+    word-break: break-word;
+    text-wrap: pretty;
+    -webkit-line-clamp: 7;
+    -webkit-box-orient: vertical;
+}
+
+.dash-card-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: auto;
+    padding-top: 16px;
+}
+
+.dash-streak {
+    padding: 3px 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(var(--island-rgb), 0.24);
+    background: rgba(var(--island-rgb), 0.10);
+    color: var(--island);
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.02em;
+}
+
+.dash-hint {
+    color: var(--text-muted);
+    font-family: var(--mono);
+    font-size: 0.74rem;
+    letter-spacing: 0.04em;
+    transition: color var(--transition), transform var(--transition);
+}
+
+a.dash-card:hover .dash-hint {
+    color: var(--island);
+    transform: translateX(3px);
+}
+
+/* 练习进度：大数字 + 进度条 */
+.dash-practice-body {
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+    margin: auto 0 20px;
+}
+
+.dash-pct {
+    color: #ffffff;
+    font-family: var(--mono);
+    font-size: clamp(2.4rem, 3.4vw, 3.2rem);
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: -0.03em;
+}
+
+.dash-pct small {
+    margin-left: 3px;
+    color: var(--island);
+    font-size: 0.36em;
+    font-weight: 500;
+    letter-spacing: 0;
+}
+
+.dash-progress {
+    margin-top: 0;
+}
+
+.dash-progress-bar {
+    height: 9px;
+    border-radius: 999px;
+    background: rgba(120, 165, 220, 0.10);
+    box-shadow: inset 0 0 0 1px rgba(120, 165, 220, 0.12);
+    overflow: hidden;
+}
+
+.dash-progress-bar > span {
+    display: block;
+    width: 0;
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, rgba(var(--island-rgb), 0.55), var(--island));
+    box-shadow: 0 0 18px rgba(var(--island-rgb), 0.85);
+    transition: width 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.dash-progress-text {
+    display: inline-block;
+    margin-top: 10px;
+    color: var(--text-muted);
+    font-family: var(--mono);
+    font-size: 0.74rem;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.03em;
+}
+
+/* ---------- 页脚 ---------- */
+body.dash-page .site-footer,
+body.dash-page .site-footer a {
+    color: var(--text-muted);
+}
+
+body.dash-page .site-footer a:hover {
+    color: var(--text-secondary);
+}
+
+/* ---------- 响应式（必须排在被覆盖规则之后） ---------- */
+@media (max-width: 1080px) {
+    .home-dashboard {
+        grid-template-columns: minmax(0, 1fr);
+        min-height: 0;
+    }
+
+    .dash-col-side {
+        flex-direction: row;
+    }
+
+    .dash-card {
+        height: auto;
+        min-height: 260px;
+    }
+
+    .dash-post-list {
+        justify-content: flex-start;
+    }
+}
+
+@media (max-width: 720px) {
+    body.dash-page {
+        --header-width: calc(100vw - 24px);
+    }
+
+    body.dash-page .container-home {
+        width: calc(100vw - 24px);
+        padding-top: 8px;
+    }
+
+    /* 窄屏导航：收窄内距 + 可横向滑动，避免撑破视口 */
+    body.dash-page .site-header-pill {
+        width: calc(100vw - 24px);
+    }
+
+    body.dash-page .site-header-pill .header-inner {
+        padding: 5px 6px 5px 14px;
+        gap: 8px;
+    }
+
+    body.dash-page .site-header-pill .site-title {
+        font-size: 1.02rem;
+    }
+
+    body.dash-page .nav {
+        gap: 2px;
+        min-width: 0;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+
+    body.dash-page .nav::-webkit-scrollbar {
+        display: none;
+    }
+
+    body.dash-page .nav a,
+    body.dash-page .nav .nav-create-toggle {
+        padding: 6px 9px;
+        font-size: 0.84rem;
+    }
+
+    .home-dashboard {
+        gap: 14px;
+    }
+
+    .dash-col-side {
+        flex-direction: column;
+        gap: 14px;
+    }
+
+    /* 竖排时不能再按 flex:1 均分高度（父容器高度自适应 ⇒ 会被压成 0） */
+    .dash-col-side > .dash-card {
+        flex: 0 0 auto;
+    }
+
+    .dash-card {
+        padding: 20px;
+        border-radius: 20px;
+        min-height: 0;
+        height: auto;
+    }
+
+    .dash-daily-q {
+        margin: 14px 0;
+        font-size: 1.02rem;
+    }
+
+    .dash-practice-body {
+        margin: 14px 0 16px;
+    }
+
+    .dash-post-link {
+        gap: 10px;
+        padding: 12px 6px 12px 2px;
+    }
+
+    .dash-post-link::before {
+        display: none;
+    }
+
+    .dash-post-title {
+        display: -webkit-box;
+        white-space: normal;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    body.dash-page::before {
+        animation: none;
+    }
+
+    a.dash-card,
+    .dash-post-link,
+    .dash-post-link::before,
+    .dash-progress-bar > span {
+        transition: none;
+    }
+}
+
+/* ============================================================
+   写文章 · 全屏工作台（一屏装下：导航操作 / 信息区 / 编辑区 / 状态栏）
+   本段后写，覆盖上方 .editor-card / .markdown-editor / .editor-footer 的旧尺寸；
+   .editor-meta* 群已随结构重做删除，字段改为 .editor-fields。
+   ============================================================ */
+
+body.editor-page {
+    --header-width: 100%;
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+}
+
+body.editor-page .site-header {
+    flex-shrink: 0;
+}
+
+/* 整页不滚 → .scrolled 永不触发，常驻胶囊底，避免导航浮在内容上 */
+body.editor-page .site-header-pill {
+    background: var(--nav-bg);
+    border-color: var(--card-border);
+    border-radius: 999px;
+    box-shadow: var(--shadow-md);
+}
+
+/* 头部三栏：品牌 / 写作操作（居中）/ 导航
+   ⚠ 三列均显式 grid-row:1：否则自动排布按 DOM 顺序推进游标，
+   nav(第 3 列) 之后的操作(第 2 列) 会被迫换行 —— 表现为按钮掉到第二行。 */
+body.editor-page .site-header-pill .header-inner {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    grid-template-rows: auto;
+    align-items: center;
+    gap: 12px;
+    padding: 6px 10px 6px 20px;
+}
+
+body.editor-page .site-header-pill .brand {
+    grid-column: 1;
+    grid-row: 1;
+    justify-self: start;
+}
+
+body.editor-page .site-header-pill .nav {
+    grid-column: 3;
+    grid-row: 1;
+    justify-self: end;
+}
+
+.editor-top-actions {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: center;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.editor-top-actions .btn {
+    padding: 6px 16px;
+    border-radius: 999px;
+    font-size: 13px;
+    line-height: 1.7;
+    white-space: nowrap;
+}
+
+/* 主体撑满剩余高度，内部再分「信息区 / 编辑区 / 状态栏」
+   外层留白全部收到最小：这里是纯写作页，边框内的每一像素都该给正文 */
+body.editor-page .container-editor {
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 8px 12px 10px;
+    display: flex;
+}
+
+body.editor-page .editor-card {
+    padding: 10px 14px;
+}
+
+body.editor-page #postForm {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+/* 状态栏左侧：页面状态 + 字数统计
+   原先这两项各占一行（顶部 h1 一行 + 底部统计一行），现在合并到底部一条，
+   把省下的 ~30px 全部让给正文编辑区。 */
+.editor-footer-meta {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+.editor-status {
+    font-family: var(--sans);
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--accent);
+    background: var(--accent-soft);
+    padding: 2px 8px;
+    border-radius: 999px;
+    white-space: nowrap;
+}
+
+/* 快捷键提示：常驻状态栏右侧，替代原先顶部那行 hint */
+.editor-kbd-hint {
+    font-family: var(--sans);
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    white-space: nowrap;
+}
+
+/* 标题：无边框大号输入，靠一条底线分隔，视觉上更接近写作工具
+   （字号 1.45 → 1.3rem、上下留白收紧：标题只是「一行内容」，不该吃掉编辑区高度） */
+.editor-title-input {
+    flex-shrink: 0;
+    width: 100%;
+    padding: 2px 2px 7px;
+    border: none;
+    border-bottom: 1px solid var(--border);
+    border-radius: 0;
+    background: transparent;
+    color: var(--text);
+    font-family: var(--serif);
+    font-size: 1.3rem;
+    font-weight: 700;
+    line-height: 1.3;
+    transition: border-color 0.15s;
+}
+
+.editor-title-input::placeholder {
+    color: var(--text-muted);
+    font-weight: 600;
+}
+
+.editor-title-input:focus {
+    outline: none;
+    background: transparent;
+    border-bottom-color: var(--accent);
+    box-shadow: none;
+}
+
+/* 三个字段挤成一行：专栏 / 主题 / 简介
+   label 从「独立一行」改为「与输入框同一行」，三段总高从 ~76px 降到 ~50px */
+.editor-fields {
+    flex-shrink: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.1fr) minmax(0, 1.7fr);
+    gap: 8px 14px;
+    margin: 8px 0 10px;
+}
+
+.editor-field {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+}
+
+.editor-field-label {
+    flex: 0 0 auto;
+    min-width: 2.2em;
+    font-family: var(--sans);
+    font-size: 0.74rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+}
+
+.editor-field select,
+.editor-field input {
+    flex: 1 1 auto;
+    width: 100%;
+    min-width: 0;
+    min-height: 0;
+    padding: 6px 9px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 0.86rem;
+    line-height: 1.5;
+    box-shadow: none;
+    transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
+}
+
+.editor-field select:focus,
+.editor-field input:focus {
+    outline: none;
+    border-color: var(--accent);
+    background: #fff;
+    box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+/* 编辑区吃掉剩余高度：工具栏固定，目录/编辑/预览各自滚动 */
+.editor-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+body.editor-page .markdown-toolbar {
+    flex-shrink: 0;
+    gap: 5px;
+    padding: 5px 8px 5px;
+    overflow-y: auto;
+}
+
+/* 工具按钮瘦身：工具栏一行 36px 左右，够点就行，不用撑成按钮墙 */
+body.editor-page .md-btn {
+    padding: 4px 9px;
+    font-size: 0.8rem;
+}
+
+body.editor-page .md-btn-icon {
+    padding: 4px 7px;
+}
+
+/* 专注按钮推到工具栏最右，和编辑类操作分开 */
+.md-btn-focus {
+    margin-left: auto;
+}
+
+.md-btn-focus[aria-pressed="true"] {
+    color: #fff;
+    background: var(--accent);
+    border-color: var(--accent);
+}
+
+/* 面板小标题（目录 / Markdown 编辑 / 预览）压薄，把高度留给正文本体 */
+body.editor-page .pane-label {
+    padding: 5px 12px;
+    font-size: 0.72rem;
+}
+
+/* 编辑区默认占比略高于预览：写作时左边才是主角（右侧分隔条仍可拖拽调整） */
+body.editor-page .markdown-editor-input {
+    flex: 0 0 55%;
+}
+
+/* 长内容不得撑破布局：flex/grid 子项默认 min-width:auto 会吃进内容最小宽度，
+   一旦某段不可断行（长代码、宽表格、nowrap 提示），整页就会被撑出横向滚动。
+   这里沿布局链逐层压 0，让内容在各自面板内滚动而不是把页面顶宽。 */
+body.editor-page .editor-card,
+body.editor-page #postForm,
+body.editor-page .editor-body,
+body.editor-page .editor-fields,
+body.editor-page .markdown-toolbar,
+body.editor-page .markdown-editor,
+body.editor-page .markdown-editor-pane,
+body.editor-page .markdown-body,
+body.editor-page .editor-title-input,
+body.editor-page .editor-footer,
+body.editor-page .editor-footer-meta,
+body.editor-page .editor-field {
+    min-width: 0;
+}
+
+/* 状态栏：底部一条通栏，左侧状态+统计，右侧快捷键+退出 */
+body.editor-page .editor-footer {
+    flex-shrink: 0;
+    margin-top: 6px;
+    padding: 4px 10px;
+    gap: 4px 12px;
+}
+
+/* 状态栏右侧：快捷键提示 + 退出编辑 */
+.editor-footer-links {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+
+/* ---------- 专注模式：折叠导航与字段行，整屏交给正文 ----------
+   ⚠ 头部不能整块 display:none ——「保存草稿 / 发布」就在里面，
+   藏了 header 等于藏了唯一的提交入口。这里只摘掉品牌与导航，
+   把胶囊壳做成透明，视觉上「导航消失」但操作仍在。 */
+body.editor-page.editor-focus .site-header-pill {
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+    margin-top: 4px;
+}
+
+body.editor-page.editor-focus .site-header-pill .brand,
+body.editor-page.editor-focus .site-header-pill .nav,
+body.editor-page.editor-focus .editor-fields {
+    display: none;
+}
+
+body.editor-page.editor-focus .site-header-pill .header-inner {
+    padding: 2px 0;
+    justify-content: center;
+}
+
+body.editor-page.editor-focus .container-editor {
+    padding: 0;
+}
+
+body.editor-page.editor-focus .editor-card {
+    border: none;
+    border-radius: 0;
+    padding: 8px 12px;
+    box-shadow: none;
+}
+
+.editor-exit {
+    font-family: var(--sans);
+    font-size: 0.82rem;
+    color: var(--text-secondary);
+    text-decoration: none;
+    padding: 3px 8px;
+    border-radius: 6px;
+    transition: color 0.15s, background 0.15s;
+}
+
+.editor-exit:hover {
+    color: var(--accent);
+    background: var(--accent-soft);
+}
+
+/* ---------- 响应式（必须在上面所有规则之后） ---------- */
+
+/* 中屏：目录让出宽度给正文 */
+@media (max-width: 1180px) {
+    .markdown-editor-toc {
+        flex-basis: 168px;
+    }
+}
+
+/* 中等宽度：压缩头部三项，避免导航文字被挤成两行 */
+@media (max-width: 1100px) {
+    body.editor-page .site-header-pill .header-inner {
+        gap: 8px;
+        padding: 6px 8px 6px 14px;
+    }
+
+    body.editor-page .site-header-pill .nav a,
+    body.editor-page .site-header-pill .nav .nav-create-toggle {
+        padding: 5px 8px;
+        font-size: 0.82rem;
+        white-space: nowrap;
+    }
+
+    .editor-top-actions {
+        gap: 6px;
+    }
+
+    .editor-top-actions .btn {
+        padding: 5px 12px;
+        font-size: 12px;
+    }
+}
+
+/* 小屏：目录隐藏，字段改两列（简介独占一行） */
+@media (max-width: 980px) {
+    body.editor-page .container-editor {
+        padding: 10px 14px 12px;
+    }
+
+    .markdown-editor-toc {
+        display: none;
+    }
+
+    body.editor-page .markdown-editor-input,
+    body.editor-page .markdown-editor-preview {
+        flex: 1 1 0;
+    }
+
+    .editor-fields {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+
+    .editor-field:last-child {
+        grid-column: 1 / -1;
+    }
+
+    /* 窄屏状态栏放不下快捷键提示，直接隐藏（按钮 title 里仍可查） */
+    .editor-kbd-hint {
+        display: none;
+    }
+}
+
+/* 窄屏：一屏装不下，恢复页面滚动，编辑/预览改上下堆叠 */
+@media (max-width: 820px) {
+    body.editor-page {
+        height: auto;
+        min-height: 100dvh;
+        overflow: visible;
+    }
+
+    body.editor-page .container-editor {
+        padding: 10px 12px 16px;
+    }
+
+    body.editor-page .editor-card {
+        padding: 12px 14px;
+    }
+
+    /* 头部三栏放不下：品牌 + 操作一行，导航整行横向滚动
+       （三栏 grid 在窄屏会让 nowrap 的导航把页面撑出横向溢出） */
+    body.editor-page .site-header-pill {
+        border-radius: 22px;
+    }
+
+    body.editor-page .site-header-pill .header-inner {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px 10px;
+        padding: 8px 12px;
+    }
+
+    body.editor-page .site-header-pill .nav {
+        order: 3;
+        width: 100%;
+        flex-wrap: nowrap;
+        justify-content: flex-start;
+        overflow-x: auto;
+        padding-bottom: 2px;
+        scrollbar-width: none;
+    }
+
+    body.editor-page .site-header-pill .nav::-webkit-scrollbar {
+        height: 0;
+    }
+
+    .editor-top-actions {
+        order: 2;
+    }
+
+    body.editor-page .markdown-editor {
+        flex-direction: column;
+        min-height: 620px;
+    }
+
+    body.editor-page .markdown-editor-input {
+        flex: 0 0 50%;
+    }
+
+    /* 纵向堆叠后左右拖动会错位，直接隐藏分隔条 */
+    .markdown-editor-resizer {
+        display: none;
+    }
+
+    body.editor-page .editor-top-actions .btn {
+        padding: 5px 12px;
+        font-size: 12px;
+    }
+}
+
+/* 极窄屏：字段内联 label 摆不下，退回单列堆叠 */
+@media (max-width: 560px) {
+    .editor-fields {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .editor-field:last-child {
+        grid-column: auto;
+    }
+
+    .md-btn-focus {
+        margin-left: 0;
+    }
+}
+
+/* 矮屏：信息区已并入状态栏，这里只再压一层标题与字段间距 */
+@media (max-height: 700px) {
+    .editor-title-input {
+        font-size: 1.15rem;
+        padding-bottom: 5px;
+    }
+
+    .editor-fields {
+        margin: 6px 0 8px;
+    }
+
+    body.editor-page .editor-footer {
+        margin-top: 5px;
+        padding: 3px 9px;
+    }
+}
+
+/* ============================================================
+   快捷键面板（写作页）
+   用发丝线分组，不再套卡片：这份内容本身就是「说明」，
+   再分层只会增加噪音。键帽是唯一的「实体」，用来引导视线。
+   ============================================================ */
+.shortcut-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(31, 35, 40, 0.34);
+    backdrop-filter: blur(3px);
+}
+
+.shortcut-overlay[hidden] {
+    display: none;
+}
+
+.shortcut-modal {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    position: relative;
+    max-width: 560px;
+    max-height: min(86vh, 700px);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    box-shadow: var(--shadow-lg);
+    overflow: hidden;
+    animation: shortcutPanelIn 0.16s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+@keyframes shortcutPanelIn {
+    from {
+        opacity: 0;
+        transform: translateY(8px) scale(0.985);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+.shortcut-modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 13px 18px;
+    border-bottom: 1px solid var(--border);
+}
+
+.shortcut-modal-head h3 {
+    font-family: var(--sans);
+    font-size: 0.95rem;
+    font-weight: 700;
+}
+
+.shortcut-modal-body {
+    padding: 2px 18px 16px;
+    overflow-y: auto;
+}
+
+/* 内容超出容器时才挂底部渐隐：半行被裁的样子像 bug，渐隐才像「还有更多」 */
+.shortcut-modal.is-scrollable::after {
+    content: '';
+    position: absolute;
+    right: 1px;
+    bottom: 1px;
+    left: 1px;
+    height: 22px;
+    background: linear-gradient(to bottom, rgba(255, 255, 255, 0), var(--surface));
+    pointer-events: none;
+}
+
+/* 面板本身可聚焦（键盘上下文），但不该出现焦点环 */
+.shortcut-modal:focus {
+    outline: none;
+}
+
+.shortcut-group + .shortcut-group {
+    border-top: 1px solid var(--border);
+}
+
+.shortcut-group-title {
+    padding: 11px 0 1px;
+    font-family: var(--sans);
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+
+.shortcut-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    padding: 3px 0;
+}
+
+.shortcut-label {
+    min-width: 0;
+    font-family: var(--sans);
+    font-size: 0.83rem;
+    color: var(--text);
+}
+
+.shortcut-keys {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 3px;
+}
+
+.shortcut-key {
+    min-width: 20px;
+    padding: 0 6px;
+    border: 1px solid var(--border);
+    border-bottom-width: 2px;
+    border-radius: 5px;
+    background: var(--bg);
+    color: var(--text-secondary);
+    font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+    font-size: 0.7rem;
+    line-height: 1.6;
+    text-align: center;
+    white-space: nowrap;
+}
+
+.shortcut-plus {
+    color: var(--text-muted);
+    font-size: 0.68rem;
+}
+
+/* 状态栏入口：与「退出编辑」同一视觉重量，不做成按钮 */
+.editor-shortcut-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 6px;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--text-muted);
+    font-family: var(--sans);
+    font-size: 0.72rem;
+    line-height: 1.6;
+    cursor: pointer;
+    transition: color var(--transition), background var(--transition), border-color var(--transition);
+}
+
+.editor-shortcut-btn:hover {
+    color: var(--accent);
+    background: var(--accent-soft);
+    border-color: var(--card-border);
+}
+
+.editor-shortcut-btn:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .shortcut-modal {
+        animation: none;
+    }
+}
+
+@media (max-width: 560px) {
+    .shortcut-overlay {
+        padding: 12px;
+    }
+
+    .shortcut-modal {
+        max-height: 84vh;
+    }
+
+    .shortcut-row {
+        gap: 12px;
+    }
 }

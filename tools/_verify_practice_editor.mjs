@@ -27,6 +27,7 @@ function makeEl(id) {
     return {
         id,
         value: '',
+        dataset: {},
         selectionStart: 0,
         selectionEnd: 0,
         scrollTop: 0,
@@ -37,7 +38,13 @@ function makeEl(id) {
         disabled: false,
         innerHTML: '',
         textContent: '',
-        style: {},
+        // 真实 CSSStyleDeclaration 的最小桩：--c-fs 这类自定义属性靠 setProperty 写入
+        style: {
+            _vars: {},
+            setProperty(k, v) { this._vars[k] = String(v); },
+            getPropertyValue(k) { return this._vars[k] || ''; },
+            removeProperty(k) { delete this._vars[k]; },
+        },
         classList: {
             add: (c) => classes.add(c),
             remove: (c) => classes.delete(c),
@@ -59,11 +66,46 @@ const codeEditor = makeEl('codeEditor');
 els.set('codeEditor', codeEditor);
 const curLineEl = makeEl('codeCurrentLine');
 els.set('codeCurrentLine', curLineEl);
+// 高亮层与行号内层：用于验证「transform 跟随」滚动同步（不再二次滚动）
+const codeHighlightEl = makeEl('codeHighlight');
+els.set('codeHighlight', codeHighlightEl);
+const codeGutterInnerEl = makeEl('codeGutterInner');
+els.set('codeGutterInner', codeGutterInnerEl);
+// 编辑器主题：#codeShell（data-editor-theme 切换）+ #codeTheme（<select>）
+const codeShellEl = makeEl('codeShell');
+els.set('codeShell', codeShellEl);
+const codeThemeEl = makeEl('codeTheme');
+els.set('codeTheme', codeThemeEl);
+// 代码字号：#codeFontVal（数值显示）+ #codeFontDown / #codeFontUp（步进按钮）
+const codeFontValEl = makeEl('codeFontVal');
+els.set('codeFontVal', codeFontValEl);
+const codeFontDownEl = makeEl('codeFontDown');
+els.set('codeFontDown', codeFontDownEl);
+const codeFontUpEl = makeEl('codeFontUp');
+els.set('codeFontUp', codeFontUpEl);
 
 global.window = global;
-global.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
+// daily-common.js 提供的全局转义函数（真实页面里在 practice.js 之前加载）
+global.esc = (t) => String(t);
+// 最小 hljs 桩：让 highlightCpp 走真实高亮分支（否则会落到 esc 兜底）
+global.hljs = { getLanguage: () => true, highlight: (t) => ({ value: String(t) }) };
+// 内存版 localStorage（真实读写），用于「代码草稿持久化」的真实行为测试
+const storage = new Map();
+global.localStorage = {
+    getItem: (k) => (storage.has(k) ? storage.get(k) : null),
+    setItem: (k, v) => { storage.set(k, String(v)); },
+    removeItem: (k) => { storage.delete(k); },
+};
 global.location = { search: '', href: 'http://localhost/practice' };
-global.getComputedStyle = () => ({ lineHeight: '20.8px', paddingTop: '12px', paddingBottom: '12px', fontSize: '13px' });
+global.getComputedStyle = (el) => {
+    // 行高 = 字号 × 1.6（CSS 里 line-height: var(--c-lh)）。
+    // --c-fs 由 applyEditorFontSize 内联写到 #codeShell，编辑器元素继承它 ⇒ 桩从 codeShell 读，
+    // 这样「改字号 → 行高随之变化」的链路在无浏览器环境里也能真实断言。
+    const own = el && el.style && typeof el.style.getPropertyValue === 'function'
+        ? el.style.getPropertyValue('--c-fs') : '';
+    const fs = parseFloat(own || (codeShellEl.style.getPropertyValue('--c-fs') || '')) || 13;
+    return { lineHeight: (fs * 1.6) + 'px', paddingTop: '12px', paddingBottom: '12px', fontSize: fs + 'px' };
+};
 global.document = {
     getElementById: (id) => els.get(id) || null,
     addEventListener() {},
@@ -74,7 +116,7 @@ global.requestAnimationFrame = (cb) => cb();
 
 // ---------- 读取源码并注入导出钩子（仅在内存中改，不落盘） ----------
 let src = readFileSync(resolve(root, 'static/js/practice.js'), 'utf8');
-const exportHook = 'window.__pe = { autoIndentOnEnter, toggleLineComment, moveLines, smartHome, handleCodeKeydown, applyIndent, lineRange, caretPos, scrollCaretIntoView, updateCurrentLine, syncCodeScroll, setEditor: (v) => { codeEditorEl.value = v; } };';
+const exportHook = 'window.__pe = { autoIndentOnEnter, toggleLineComment, moveLines, smartHome, smartBackspace, handleCodeKeydown, applyIndent, lineRange, caretPos, scrollCaretIntoView, updateCurrentLine, syncCodeScroll, applyEditorTheme, loadEditorTheme, saveEditorTheme, applyEditorFontSize, loadEditorFontSize, saveEditorFontSize, stepEditorFontSize, clampEditorFontSize, getEditorFontSize: () => editorFontSize, codeLineHeight, setEditor: (v) => { codeEditorEl.value = v; }, draftKey, saveDraftNow, loadDrafts, persistDrafts, clearDraft, getDrafts: () => drafts, setDrafts: (o) => { drafts = o; }, setExercise: (ex, tier) => { currentExercise = ex; currentTier = tier; } };';
 src = src.replace(/\}\)\(\);\s*$/, (m) => '    ' + exportHook + '\n' + m);
 // eslint-disable-next-line no-eval
 eval(src);
@@ -190,6 +232,63 @@ eq(codeEditor.value, '        a\n        b', 'Tab 对多行整块缩进');
 pe.applyIndent(true);
 eq(codeEditor.value, '    a\n    b', 'Shift+Tab 整块反缩进');
 
+console.log('== Backspace 智能反缩进（对齐 VS Code getDeleteLeftRange）==');
+// 制表位上：一次删掉整级缩进
+setValue('    int a;', 4, 4);
+const evB1 = key('Backspace');
+pe.handleCodeKeydown(evB1);
+eq(codeEditor.value, 'int a;', '第 4 列回退 → 一次删掉整级缩进（4 空格）');
+eq(codeEditor.selectionStart, 0, '光标落回行首');
+assert(evB1._pd === true, '缩进区回退时阻止了默认的单字符删除');
+
+// 制表位之间：退到上一个制表位
+setValue('      int a;', 6, 6);
+pe.handleCodeKeydown(key('Backspace'));
+eq(codeEditor.value, '    int a;', '第 6 列回退 → 只删 2 个（回到第 4 列制表位）');
+
+// 深缩进：退一级
+setValue('        int a;', 8, 8);
+pe.handleCodeKeydown(key('Backspace'));
+eq(codeEditor.value, '    int a;', '第 8 列回退 → 退一级（8 → 4）');
+
+// 不规则缩进
+setValue('   int a;', 3, 3);
+pe.handleCodeKeydown(key('Backspace'));
+eq(codeEditor.value, 'int a;', '3 空格缩进 → 一次删光（回到第 0 列）');
+
+// 制表符：按可见列计入制表位
+setValue('\tint a;', 1, 1);
+pe.handleCodeKeydown(key('Backspace'));
+eq(codeEditor.value, 'int a;', 'Tab 缩进 → 一次删掉该制表符');
+
+// 不在缩进区（光标在代码中段）：不接管
+setValue('    int a;', 7, 7);
+const evB2 = key('Backspace');
+pe.handleCodeKeydown(evB2);
+eq(codeEditor.value, '    int a;', '光标在代码中段 → 不接管（值不变，交回浏览器删一格）');
+assert(evB2._pd !== true, '非缩进区不阻止默认行为');
+
+// 行首：不接管（交给默认做「并入上一行」）
+setValue('a;\n    b;', 3, 3);
+const evB3 = key('Backspace');
+pe.handleCodeKeydown(evB3);
+assert(evB3._pd !== true, '行首回退不接管（合并上一行交给浏览器默认）');
+
+// 有选区：不接管（整段删除交给默认）
+setValue('    a', 0, 4);
+const evB4 = key('Backspace');
+pe.handleCodeKeydown(evB4);
+assert(evB4._pd !== true, '有选区时不接管（整段删除交给默认）');
+
+// 成对括号仍优先于智能反缩进（保持既有行为）
+setValue('{}', 1, 1);
+const evB5 = key('Backspace');
+pe.handleCodeKeydown(evB5);
+eq(codeEditor.value, '', '成对括号回退 → 仍连带删除右半边');
+assert(evB5._pd === true, '成对括号删除阻止默认');
+
+pe.setEditor('');
+
 function near(a, b, tol) {
     return Math.abs(a - b) <= (tol === undefined ? 0.01 : tol);
 }
@@ -215,6 +314,116 @@ pe.updateCurrentLine();
 const ty = parseFloat(String(curLineEl.style.transform).replace(/[^0-9.\-]/g, ''));
 assert(near(parseFloat(curLineEl.style.height), 20.8), '当前行高度 == 行高');
 assert(near(ty, 12 + 49 * 20.8 - 0), '当前行高亮条随光标定位（' + ty.toFixed(1) + '）');
+
+console.log('== 滚动同步：transform 跟随（高亮层/行号不再二次滚动）==');
+{
+    codeEditor.scrollTop = 0;
+    codeEditor.scrollLeft = 0;
+    pe.syncCodeScroll();
+    eq(codeHighlightEl.style.transform, 'translate(0px,0px)', '未滚动时高亮层 transform 归零');
+    eq(codeGutterInnerEl.style.transform, 'translateY(0px)', '未滚动时行号内层 transform 归零');
+
+    codeEditor.scrollTop = 40;
+    codeEditor.scrollLeft = 25;
+    pe.syncCodeScroll();
+    eq(codeHighlightEl.style.transform, 'translate(-25px,-40px)', '高亮层按 scrollLeft/scrollTop 反向平移');
+    eq(codeGutterInnerEl.style.transform, 'translateY(-40px)', '行号内层按 scrollTop 反向平移');
+}
+
+console.log('== 代码草稿持久化（防切题 / 刷新丢代码） ==');
+eq(pe.draftKey(7, 'easy'), '7:easy', '草稿键 = 题号:档位');
+eq(pe.draftKey(7), '7:easy', '档位缺省 → easy');
+
+pe.setExercise({ id: 7, tiers: { easy: { starter: 'int main(){}' } } }, 'easy');
+codeEditor.value = 'int main(){ /* mine */ }';
+pe.saveDraftNow();
+let raw = JSON.parse(storage.get('practice.draft.v1') || '{}');
+eq(raw['7:easy'], 'int main(){ /* mine */ }', '编辑内容写入草稿存储');
+
+codeEditor.value = 'int main(){}';            // 内容回到初始代码
+pe.saveDraftNow();
+raw = JSON.parse(storage.get('practice.draft.v1') || '{}');
+assert(!Object.prototype.hasOwnProperty.call(raw, '7:easy'), '内容 == 初始代码 → 草稿自动删除（保持精简）');
+
+console.log('== 草稿按「题号:档位」隔离 ==');
+const tiers7 = { easy: { starter: 'A' }, hard: { starter: 'B' } };
+pe.setExercise({ id: 7, tiers: tiers7 }, 'easy');
+codeEditor.value = 'easy-code';
+pe.saveDraftNow();
+pe.setExercise({ id: 7, tiers: tiers7 }, 'hard');
+codeEditor.value = 'hard-code';
+pe.saveDraftNow();
+raw = JSON.parse(storage.get('practice.draft.v1') || '{}');
+eq(raw['7:easy'], 'easy-code', '同一题 easy 档草稿独立保存');
+eq(raw['7:hard'], 'hard-code', '同一题 hard 档草稿独立保存');
+
+console.log('== loadDrafts / clearDraft（重置代码语义） ==');
+storage.set('practice.draft.v1', JSON.stringify({ '9:hard': 'keepme' }));
+eq(pe.loadDrafts()['9:hard'], 'keepme', 'loadDrafts 读回既有草稿');
+pe.setDrafts(pe.loadDrafts());                 // 让模块内存态与存储一致（模拟启动加载）
+eq(pe.clearDraft(9, 'hard'), true, 'clearDraft 命中已存在草稿 → true');
+eq(pe.clearDraft(9, 'hard'), false, '再次 clearDraft → false（幂等）');
+
+console.log('== 草稿数量上限（超限裁剪） ==');
+const many = {};
+for (let i = 0; i < 200; i++) many['x' + i + ':easy'] = 'c' + i;
+pe.setDrafts(many);
+pe.persistDrafts();
+eq(Object.keys(pe.getDrafts()).length, 80, '超限 → 裁剪到 DRAFT_MAX=80 份');
+assert(!Object.prototype.hasOwnProperty.call(pe.getDrafts(), 'x0:easy'), '丢弃最早写入的草稿');
+assert(Object.prototype.hasOwnProperty.call(pe.getDrafts(), 'x199:easy'), '保留最新写入的草稿');
+
+console.log('== 代码编辑器主题切换（localStorage 持久化） ==');
+pe.applyEditorTheme('light');
+eq(codeShellEl.dataset.editorTheme, 'light', 'applyEditorTheme 把主题写到 #codeShell[data-editor-theme]');
+pe.applyEditorTheme('monokai');
+eq(codeShellEl.dataset.editorTheme, 'monokai', '切换到 Monokai');
+pe.applyEditorTheme('not-a-theme');
+eq(codeShellEl.dataset.editorTheme, 'dark', '非法主题名 → 回退默认 dark');
+pe.applyEditorTheme('solarized');
+pe.saveEditorTheme('solarized');
+eq(pe.loadEditorTheme(), 'solarized', 'saveEditorTheme + loadEditorTheme 可往返');
+eq(codeThemeEl.value, 'solarized', 'applyEditorTheme 同步 <select> 的选中值');
+pe.applyEditorTheme('dark');
+eq(pe.loadEditorTheme(), 'solarized', '仅 applyEditorTheme 不改存储，需 saveEditorTheme 才持久');
+
+console.log('== 代码编辑器字号（A− / A+ 步进 + 持久化 + 行高联动） ==');
+storage.delete('practice.editorFontSize.v1');
+eq(pe.loadEditorFontSize(), 13, '无存储记录 → 默认 13px');
+eq(pe.applyEditorFontSize(16), 16, 'applyEditorFontSize 返回生效字号');
+eq(codeShellEl.style.getPropertyValue('--c-fs'), '16px', '字号写到 #codeShell 的 --c-fs 变量');
+eq(codeFontValEl.textContent, '16', '顶栏数值同步显示');
+if (near(pe.codeLineHeight(), 25.6)) assert(true, '行高随字号联动（16 × 1.6 = 25.6）');
+else assert(false, '行高随字号联动（期望 25.6，实际 ' + pe.codeLineHeight() + '）');
+eq(pe.getEditorFontSize(), 16, '模块内当前字号同步');
+eq(codeFontDownEl.disabled, false, '未到下限 → A− 可用');
+eq(codeFontUpEl.disabled, false, '未到上限 → A+ 可用');
+
+eq(pe.applyEditorFontSize(99), 20, '超过上限 → 夹到 20');
+eq(codeFontUpEl.disabled, true, '到上限 → A+ 置灰');
+eq(pe.applyEditorFontSize(-5), 11, '低于下限 → 夹到 11');
+eq(codeFontDownEl.disabled, true, '到下限 → A− 置灰');
+eq(pe.clampEditorFontSize('x'), 13, '非法值 → 回退默认 13');
+
+pe.applyEditorFontSize(13);
+eq(pe.stepEditorFontSize(1), 14, 'A+ → 14');
+eq(storage.get('practice.editorFontSize.v1'), '14', '步进后写入 localStorage');
+eq(pe.stepEditorFontSize(-1), 13, 'A− → 回到 13');
+eq(pe.stepEditorFontSize(-1), 12, '可连续步进（无「回弹」）');
+storage.set('practice.editorFontSize.v1', 'abc');
+eq(pe.loadEditorFontSize(), 13, '存储值非法 → 回退默认 13');
+storage.set('practice.editorFontSize.v1', '18');
+eq(pe.loadEditorFontSize(), 18, '存储值合法 → 读回 18');
+storage.delete('practice.editorFontSize.v1');
+
+// 当前行高亮条高度也随字号走（否则大字体会出现「高亮条比行窄」）
+pe.applyEditorFontSize(20);
+codeEditor.scrollTop = 0;
+setValue(LINES, line50Start, line50Start);
+pe.updateCurrentLine();
+if (near(parseFloat(curLineEl.style.height), 32)) assert(true, '当前行高亮条高度跟随字号（20 × 1.6 = 32）');
+else assert(false, '当前行高亮条高度跟随字号（期望 32，实际 ' + curLineEl.style.height + '）');
+pe.applyEditorFontSize(13);
 
 console.log('');
 if (failed === 0) {

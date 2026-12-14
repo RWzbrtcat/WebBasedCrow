@@ -25,22 +25,22 @@ import json
 import os
 
 # ---------- 章节数据 ----------
-# (id, 学期名, 标题, 章内排序)
+# (id, 章节名, 标题, 章内排序)
 CHAPTERS = [
-    (1, '第一学期 · 语言地基', '现代语法糖', 1),
-    (2, '第一学期 · 语言地基', '移动语义与完美转发', 2),
-    (3, '第一学期 · 语言地基', '智能指针与 RAII', 3),
-    (4, '第一学期 · 语言地基', 'Lambda 与函数式', 4),
-    (5, '第一学期 · 语言地基', '模板与元编程基础', 5),
-    (6, '第一学期 · 语言地基', '现代工具类型', 6),
-    (7, '第二学期 · 后端应用', 'STL 容器与算法', 7),
-    (8, '第二学期 · 后端应用', '文件操作与流', 8),
-    (9, '第二学期 · 后端应用', '多线程与并发', 9),
-    (10, '第二学期 · 后端应用', '网络编程', 10),
-    (11, '第二学期 · 后端应用', '数据库交互', 11),
-    (12, '第三学期 · 进阶工程', 'constexpr 与编译期计算', 12),
-    (13, '第三学期 · 进阶工程', 'C++20 高级特性', 13),
-    (14, '第三学期 · 进阶工程', '模块与工程实践', 14),
+    (1, '第一章节 · 语言地基', '现代语法糖', 1),
+    (2, '第一章节 · 语言地基', '移动语义与完美转发', 2),
+    (3, '第一章节 · 语言地基', '智能指针与 RAII', 3),
+    (4, '第一章节 · 语言地基', 'Lambda 与函数式', 4),
+    (5, '第一章节 · 语言地基', '模板与元编程基础', 5),
+    (6, '第一章节 · 语言地基', '现代工具类型', 6),
+    (7, '第二章节 · 后端应用', 'STL 容器与算法', 7),
+    (8, '第二章节 · 后端应用', '文件操作与流', 8),
+    (9, '第二章节 · 后端应用', '多线程与并发', 9),
+    (10, '第二章节 · 后端应用', '网络编程', 10),
+    (11, '第二章节 · 后端应用', '数据库交互', 11),
+    (12, '第三章节 · 进阶工程', 'constexpr 与编译期计算', 12),
+    (13, '第三章节 · 进阶工程', 'C++20 高级特性', 13),
+    (14, '第三章节 · 进阶工程', '模块与工程实践', 14),
 ]
 
 # ---------- 题目数据 ----------
@@ -52,7 +52,7 @@ EXERCISES = [
         'chapter_id': 1,
         'type': 'short',
         'title': '短题 1 · auto 与 decltype 推导',
-        'sort_order': 7,
+        'sort_order': 24,
         'prompt': (
             '实现两个函数，验证 `auto` 的类型推导规则：\n\n'
             '1. `get_ref()`：返回全局变量 `g_value` 的**引用**\n'
@@ -127,7 +127,7 @@ int main() {
         'chapter_id': 1,
         'type': 'short',
         'title': '短题 2 · enum class 类型安全',
-        'sort_order': 8,
+        'sort_order': 25,
         'prompt': (
             '用 `enum class` 定义一个日志级别，并实现它与字符串的双向转换：\n\n'
             '1. `enum class LogLevel { Debug, Info, Warn, Error };`\n'
@@ -216,7 +216,7 @@ int main() {
         'chapter_id': 1,
         'type': 'short',
         'title': '短题 3 · override/final/=delete',
-        'sort_order': 9,
+        'sort_order': 26,
         'prompt': (
             '实现一个形状类层次，验证 `override` / `final` / `=default` / `=delete` 四个关键字：\n\n'
             '1. `Shape` 抽象基类：虚析构 + 纯虚函数 `double area() const`\n'
@@ -345,14 +345,16 @@ int main() {
         'chapter_id': 1,
         'type': 'short',
         'title': '短题 4 · 统一初始化与范围 for',
-        'sort_order': 10,
+        'sort_order': 27,
         'prompt': (
             '实现 `IntArray` 类，验证列表初始化与范围 for：\n\n'
             '1. 支持列表初始化：`IntArray a{1, 2, 3, 4};`\n'
             '2. `size()` 返回元素个数\n'
             '3. `operator[]` 访问元素\n'
-            '4. 支持范围 for 遍历（`int* begin()` / `int* end()`），含引用遍历修改元素\n\n'
-            '> 考点：`std::initializer_list`、统一初始化、范围 for 的引用语义。\n'
+            '4. 支持范围 for 遍历（`int* begin()` / `int* end()`），含引用遍历修改元素\n'
+            '5. 拷贝构造与拷贝赋值用 `=delete` 禁止 —— 这个类自己管内存，'
+            '默认拷贝会让两个对象指向同一块内存（`double free`）\n\n'
+            '> 考点：`std::initializer_list`、统一初始化、范围 for 的引用语义、Rule of Three 的最小闭环。\n'
         ),
         'starter_easy': r'''#include <initializer_list>
 
@@ -378,6 +380,7 @@ public:
     int* end() {
         // TODO: 返回尾后指针
     }
+    // TODO: 禁止拷贝 —— 两行 =delete（否则两个对象会指向同一块 data_）
 private:
     int* data_;
     int size_;
@@ -394,6 +397,8 @@ private:
 //   int& operator[](int i)                      —— 访问第 i 个元素
 //   int* begin()                                —— 首元素指针（支持范围 for）
 //   int* end()                                  —— 尾后指针
+//   IntArray(const IntArray&) = delete;          —— 禁止拷贝构造
+//   IntArray& operator=(const IntArray&) = delete; —— 禁止拷贝赋值
 // 需自行设计成员变量（如 int* data_; int size_;）
 
 // 只实现，不要写 main（隐藏测试会提供）
@@ -405,12 +410,14 @@ private:
 //   - 支持 operator[] 访问元素
 //   - 支持范围 for 遍历（含引用遍历修改元素）
 //   - size() 返回元素个数
+//   - 拷贝构造与拷贝赋值必须 =delete（自管内存，默认拷贝会 double free）
 //   - 隐藏测试会：构造 {1,2,3,4}、检查 size、范围 for 累加、
-//     范围 for 引用修改元素、空列表构造
+//     范围 for 引用修改元素、空列表构造、is_copy_constructible 为 false
 
 // 只实现，不要写 main（隐藏测试会提供）
 ''',
         'test_driver': r'''#include <cstdio>
+#include <type_traits>
 
 int main() {
     int fail = 0;
@@ -444,11 +451,17 @@ int main() {
         std::printf("FAIL: 空列表 IntArray{} 的 size() 应为 0\n");
         ++fail;
     }
+    // 用例6：拷贝必须被 =delete 掉（否则 double free）
+    if (std::is_copy_constructible<IntArray>::value ||
+        std::is_copy_assignable<IntArray>::value) {
+        std::printf("FAIL: IntArray 应 =delete 拷贝构造与拷贝赋值\n");
+        ++fail;
+    }
     if (fail == 0) std::printf("PASS\n");
     return fail;
 }
 ''',
-        'total_cases': 5,
+        'total_cases': 6,
         'time_limit_ms': 2000,
     },
     {
@@ -456,7 +469,7 @@ int main() {
         'chapter_id': 1,
         'type': 'boss',
         'title': 'Boss · 类型安全的枚举状态机',
-        'sort_order': 11,
+        'sort_order': 32,
         'prompt': (
             '实现一个类型安全的 TCP 状态机，串起本章全部知识点：\n\n'
             '1. 用 `enum class` 定义 6 个状态：`Closed / Listen / Established / FinWait1 / FinWait2 / TimeWait`\n'
@@ -588,7 +601,7 @@ int main() {
         'chapter_id': 2,
         'type': 'short',
         'title': '短题 1 · 移动构造与移动赋值',
-        'sort_order': 7,
+        'sort_order': 9,
         'prompt': (
             '实现一个**只移动**的 `Buffer` 类（持有动态分配的 `char` 数组）：\n\n'
             '1. 构造 `Buffer(std::size_t size)` 分配 `size` 字节（`size=0` 时 `data` 为 `nullptr`）\n'
@@ -713,7 +726,7 @@ int main() {
         'chapter_id': 2,
         'type': 'short',
         'title': '短题 2 · 修复移动语义的 bug',
-        'sort_order': 8,
+        'sort_order': 10,
         'prompt': (
             '下面的 `Wrapper` 类独占一个 `int*` 资源，但移动语义实现有 bug。\n\n'
             '请找出并修复所有 bug，使隐藏测试全部通过：\n\n'
@@ -839,7 +852,7 @@ int main() {
         'chapter_id': 2,
         'type': 'short',
         'title': '短题 3 · 只移动类（=delete 拷贝）',
-        'sort_order': 9,
+        'sort_order': 11,
         'prompt': (
             '实现一个**独占资源句柄** `Resource`（类似 `unique_ptr` 的简化版）：\n\n'
             '1. 构造 `Resource(int id)`，`id` 为 0 表示「空」（不持有资源）\n'
@@ -953,7 +966,7 @@ int main() {
         'chapter_id': 2,
         'type': 'short',
         'title': '短题 4 · 完美转发工厂',
-        'sort_order': 10,
+        'sort_order': 12,
         'prompt': (
             '实现一个完美转发工厂 `make_thing`，保持参数的左值/右值类别：\n\n'
             '测试类 `Thing` 已提供，它通过构造重载区分左值/右值入参：\n'
@@ -1052,7 +1065,7 @@ int main() {
         'chapter_id': 2,
         'type': 'boss',
         'title': 'Boss · 只移动的 Buffer 类',
-        'sort_order': 11,
+        'sort_order': 14,
         'prompt': (
             '实现一个完整的**只移动** `Buffer` 类，综合移动语义 + 异常安全 + 返回值优化：\n\n'
             '1. 持有动态分配的 `char` 数组，`size()` / `data()` 访问\n'
@@ -1184,42 +1197,53 @@ int main() {
         'time_limit_ms': 2000,
     },
     # ================= 客观题（选择题 id 11-13 / 填空题 id 14-16，C1） =================
+    # C1 客观题设计口径（2026-10-20 扩充）：
+    #   1) 题干不泄答案：标题里不出现「陷阱/失效」这类答案关键词，代码里不写「// BUG」。
+    #   2) 四个选项都必须是「真实会犯的错」——禁止用「编译错误」「未定义行为」凑数，
+    #      除非它本身就是最有吸引力的那个误解（如范围 for 遍历中扩容）。
+    #   3) 每题至少一个「文档里查得到、但背不下来」的标准细节做落点。
     {
         'id': 11,
         'chapter_id': 1,
         'type': 'choice',
-        'title': '选择 1 · auto 的引用衰减',
+        'title': '选择 1 · auto 到底推成了什么',
         'sort_order': 1,
+        'question': '`a` 与 `b` 的类型分别是？',
         'prompt': '''```cpp
 const int& get() {
     static int x = 42;
     return x;
 }
-auto a = get();   // a 的类型是？
+
+auto  a = get();
+auto& b = get();
 ```''',
         'options': [
-            {'label': 'A', 'text': 'const int&'},
-            {'label': 'B', 'text': 'int&'},
-            {'label': 'C', 'text': 'int'},
-            {'label': 'D', 'text': 'const int'},
+            {'label': 'A', 'text': 'a 是 int，b 是 const int&'},
+            {'label': 'B', 'text': 'a 是 const int&，b 是 const int&'},
+            {'label': 'C', 'text': 'a 是 int，b 是 int&'},
+            {'label': 'D', 'text': 'a 是 int&&，b 是 const int&'},
         ],
-        'answer': 'C',
+        'answer': 'A',
     },
     {
         'id': 12,
         'chapter_id': 1,
         'type': 'choice',
-        'title': '选择 2 · decltype 的括号陷阱',
+        'title': '选择 2 · decltype 看的是名字还是表达式',
         'sort_order': 2,
+        'question': '`z` 的类型是？',
         'prompt': '''```cpp
-int x = 0;
-decltype((x)) y = x;   // y 的类型是？
+const int cx = 0;
+
+decltype(cx)   y  = cx;
+decltype((cx)) z  = cx;
 ```''',
         'options': [
-            {'label': 'A', 'text': 'int'},
-            {'label': 'B', 'text': 'int&'},
-            {'label': 'C', 'text': 'int&&'},
-            {'label': 'D', 'text': 'const int&'},
+            {'label': 'A', 'text': 'const int'},
+            {'label': 'B', 'text': 'const int&'},
+            {'label': 'C', 'text': 'int&'},
+            {'label': 'D', 'text': 'int'},
         ],
         'answer': 'B',
     },
@@ -1227,59 +1251,69 @@ decltype((x)) y = x;   // y 的类型是？
         'id': 13,
         'chapter_id': 1,
         'type': 'choice',
-        'title': '选择 3 · 范围 for 的值语义',
+        'title': '选择 3 · 范围 for 的两轮循环',
         'sort_order': 3,
+        'question': '两轮循环都跑完之后，`v` 的内容是？',
         'prompt': '''```cpp
 std::vector<int> v{1, 2, 3};
-for (auto x : v) { x *= 2; }
-// 此时 v 的内容是？
+
+for (auto x : v)  { x *= 2; }   /* ① */
+for (auto& x : v) { x += 1; }   /* ② */
 ```''',
         'options': [
-            {'label': 'A', 'text': '{2, 4, 6}'},
-            {'label': 'B', 'text': '{1, 2, 3}'},
-            {'label': 'C', 'text': '编译错误'},
-            {'label': 'D', 'text': '未定义行为'},
+            {'label': 'A', 'text': '{2, 3, 4}'},
+            {'label': 'B', 'text': '{3, 5, 7}'},
+            {'label': 'C', 'text': '{1, 2, 3}'},
+            {'label': 'D', 'text': '{2, 4, 6}'},
         ],
-        'answer': 'B',
+        'answer': 'A',
     },
     {
         'id': 14,
         'chapter_id': 1,
         'type': 'blank',
-        'title': '填空 1 · nullptr 的类型安全',
-        'sort_order': 4,
-        'prompt': '''void f(int)   { /* 版本1 */ }
-void f(void*) { /* 版本2 */ }
+        'title': '填空 1 · 0 与 nullptr 选到不同重载',
+        'sort_order': 17,
+        'question': '空 1 必须走到 `f(int)`，空 2 必须走到 `f(void*)`。想清楚：`0` 和 `nullptr` 各自的类型是什么。',
+        'prompt': '''void f(int)   { }
+void f(void*) { }
 
-f(______);   // 想调用 void* 版本''',
-        'answer': ['nullptr'],
+f(______);   /* 空1 */
+f(______);   /* 空2 */''',
+        'answer': [['0'], ['nullptr']],
     },
     {
         'id': 15,
         'chapter_id': 1,
         'type': 'blank',
-        'title': '填空 2 · override 防误写',
-        'sort_order': 5,
-        'prompt': '''class Base { public: virtual void draw() const; };
+        'title': '填空 2 · 漏了 const 的 draw',
+        'sort_order': 18,
+        'question': '派生类的 `draw` 漏写了 `const`。在空位填一个关键字，让编译器**当场报错**，而不是悄悄把它变成一个「新函数」。',
+        'prompt': '''class Base {
+public:
+    virtual void draw() const { }
+};
+
 class Derived : public Base {
 public:
-    void draw() const ______;   // 填一个关键字
+    void draw() ______;   /* 空 */
 };''',
-        'answer': ['override'],
+        'answer': [['override']],
     },
     {
         'id': 16,
         'chapter_id': 1,
         'type': 'blank',
         'title': '填空 3 · =default / =delete',
-        'sort_order': 6,
+        'sort_order': 19,
+        'question': '空 1 要「默认行为」，空 2、空 3 要「彻底禁止拷贝」。三个空都是一种带等号的写法。',
         'prompt': '''class Handle {
 public:
-    Handle() ________;                          // 空1：显式默认构造
-    Handle(const Handle&) ________;             // 空2：禁止拷贝构造
-    Handle& operator=(const Handle&) ________;  // 空3：禁止拷贝赋值
+    Handle() ______;                          /* 空1 */
+    Handle(const Handle&) ______;             /* 空2 */
+    Handle& operator=(const Handle&) ______;  /* 空3 */
 };''',
-        'answer': ['= default', '= delete', '= delete'],
+        'answer': [['= default'], ['= delete'], ['= delete']],
     },
     # ================= C2 客观题（id 17-22） =================
     {
@@ -1346,7 +1380,7 @@ Widget x = make_widget();
         'chapter_id': 2,
         'type': 'blank',
         'title': '填空 1 · std::move',
-        'sort_order': 4,
+        'sort_order': 5,
         'prompt': '''std::vector<int> a{1, 2, 3};
 std::vector<int> b = ________(a);   // 转移 a 的资源，避免深拷贝''',
         'answer': ['std::move'],
@@ -1356,7 +1390,7 @@ std::vector<int> b = ________(a);   // 转移 a 的资源，避免深拷贝''',
         'chapter_id': 2,
         'type': 'blank',
         'title': '填空 2 · std::forward（完美转发）',
-        'sort_order': 5,
+        'sort_order': 6,
         'prompt': '''template <typename T>
 void wrapper(T&& arg) {
     target(________<T>(arg));   // 保持 arg 的左值/右值类别
@@ -1368,7 +1402,7 @@ void wrapper(T&& arg) {
         'chapter_id': 2,
         'type': 'blank',
         'title': '填空 3 · 移动构造的 noexcept',
-        'sort_order': 6,
+        'sort_order': 7,
         'prompt': '''class Buffer {
 public:
     Buffer(Buffer&& other) ________;   // 声明不抛异常
@@ -1443,6 +1477,7 @@ auto p2 = std::make_shared<Widget>();           // B
         'title': '填空 1 · make_shared',
         'sort_order': 4,
         'prompt': '''auto sp = std::________<Widget>(/* 构造参数 */);''',
+        'question': '请补全代码：用 std::make_shared 创建指向 Widget 的 shared_ptr（自动管理引用计数）。',
         'answer': ['make_shared'],
     },
     {
@@ -1658,6 +1693,7 @@ void f(T t) {
     if ________ (std::is_integral_v<T>) { /* 整数路径 */ }
     else { /* 其他路径 */ }
 }''',
+        'question': '请补全代码：用编译期 if（if constexpr）对整型与非整型走不同分支。',
         'answer': ['constexpr'],
     },
     # ================= C6 客观题（id 41-46） =================
@@ -1691,6 +1727,7 @@ std::optional<int> find_even(const std::vector<int>& v) {
         'prompt': '''```cpp
 std::variant<int, double, std::string> v = 42;
 ```''',
+        'question': '关于上面这段 std::variant 代码，下列说法正确的是？',
         'options': [
             {'label': 'A', 'text': 'v 是裸 union，同内存存三种'},
             {'label': 'B', 'text': 'v 是类型安全联合，当前持有 int'},
@@ -1726,7 +1763,7 @@ std::cout << v;   // 会发生什么？
         'chapter_id': 6,
         'type': 'blank',
         'title': '填空 1 · optional value_or',
-        'sort_order': 4,
+        'sort_order': 5,
         'prompt': '''std::optional<int> o;
 int x = o.________(42);   // 无值时给默认值''',
         'answer': ['value_or'],
@@ -1736,9 +1773,10 @@ int x = o.________(42);   // 无值时给默认值''',
         'chapter_id': 6,
         'type': 'blank',
         'title': '填空 2 · variant 访问',
-        'sort_order': 5,
+        'sort_order': 6,
         'prompt': '''std::variant<int, std::string> v = "hi";
 std::________([](auto&& arg){ /* 访问 */ }, v);''',
+        'question': '请补全代码：用 std::visit 对 variant 当前持有的类型进行访问。',
         'answer': ['visit'],
     },
     {
@@ -1746,7 +1784,7 @@ std::________([](auto&& arg){ /* 访问 */ }, v);''',
         'chapter_id': 6,
         'type': 'blank',
         'title': '填空 3 · string_view 零拷贝切片',
-        'sort_order': 6,
+        'sort_order': 7,
         'prompt': '''std::string_view view = "hello world";
 auto sub = view.________(0, 5);   // 取前5个字符，不拷贝''',
         'answer': ['substr'],
@@ -1761,16 +1799,17 @@ auto sub = view.________(0, 5);   // 取前5个字符，不拷贝''',
         'prompt': '''```cpp
 std::vector<int> v{1, 2, 3};
 for (auto it = v.begin(); it != v.end(); ++it) {
-    if (*it == 2) v.erase(it);   // 会发生什么？
+    if (*it == 2) v.erase(it);
 }
+// 循环结束后，v 的内容是？
 ```''',
         'options': [
-            {'label': 'A', 'text': '正常删除 2'},
-            {'label': 'B', 'text': '未定义行为（迭代器失效）'},
-            {'label': 'C', 'text': '编译错误'},
-            {'label': 'D', 'text': '删除所有元素'},
+            {'label': 'A', 'text': 'v == {1, 3}'},
+            {'label': 'B', 'text': 'v == {1, 2, 3}（什么也没删掉）'},
+            {'label': 'C', 'text': 'v == {1}（2 后面的元素一起没了）'},
+            {'label': 'D', 'text': '无法确定：可能崩溃，也可能恰好是上面任意一种'},
         ],
-        'answer': 'B',
+        'answer': 'D',
     },
     {
         'id': 48,
@@ -1836,7 +1875,889 @@ std::________<Point, int, Hash> m;   // 用自定义哈希的哈希表''',
         'title': '填空 3 · 算法 find_if',
         'sort_order': 6,
         'prompt': '''auto it = std::________(v.begin(), v.end(), [](int x){ return x > 10; });''',
+        'question': '请补全代码：用算法查找第一个大于 10 的元素（返回迭代器）。',
         'answer': ['find_if'],
+    },
+    # ================= C7 新增题（id 155-161）：反判别 + 失效五连 =================
+    {
+        'id': 155,
+        'chapter_id': 7,
+        'type': 'choice',
+        'title': '选择 4 · 哪个不失效',
+        'sort_order': 7,
+        'prompt': '''```cpp
+// 已有迭代器 it 指向容器中某个元素，下列哪个操作之后 it 仍然有效？
+```''',
+        'options': [
+            {'label': 'A', 'text': 'vector::push_back，且触发了重新分配'},
+            {'label': 'B', 'text': 'list::insert(pos, x)，插入点在另一个位置'},
+            {'label': 'C', 'text': 'vector::erase(v.begin())'},
+            {'label': 'D', 'text': 'unordered_map::insert，触发了 rehash'},
+        ],
+        'answer': 'B',
+    },
+    {
+        'id': 156,
+        'chapter_id': 7,
+        'type': 'choice',
+        'title': '选择 5 · 引用也会悬垂',
+        'sort_order': 8,
+        'prompt': '''```cpp
+std::vector<int> v{1, 2, 3};
+v.reserve(3);
+int& r = v[0];
+v.push_back(4);
+r = 99;
+```''',
+        'question': '`reserve(3)` 之后容量正好是 3，所以 `push_back(4)` 必然重新分配内存。执行完之后 `v[0]` 是多少？',
+        'options': [
+            {'label': 'A', 'text': '99 —— r 是 v[0] 的别名，改的就是它'},
+            {'label': 'B', 'text': '1 —— 写进了已被释放的旧内存，编译器不报任何错'},
+            {'label': 'C', 'text': '编译错误：push_back 之后引用自动失效'},
+            {'label': 'D', 'text': '抛出 std::out_of_range'},
+        ],
+        'answer': 'B',
+    },
+    {
+        'id': 157,
+        'chapter_id': 7,
+        'type': 'choice',
+        'title': '选择 6 · 迭代器死了，元素还活着',
+        'sort_order': 9,
+        'prompt': '''```cpp
+// 哪个操作会让「迭代器失效」，但「指向元素的引用/指针仍然有效」？
+```''',
+        'options': [
+            {'label': 'A', 'text': 'vector::push_back 触发重新分配'},
+            {'label': 'B', 'text': 'deque::push_front'},
+            {'label': 'C', 'text': 'list::erase(被删的那个元素)'},
+            {'label': 'D', 'text': 'vector::erase(中间某个元素)'},
+        ],
+        'answer': 'B',
+    },
+    {
+        'id': 158,
+        'chapter_id': 7,
+        'type': 'choice',
+        'title': '选择 7 · 换成 list 就安全吗',
+        'sort_order': 10,
+        'prompt': '''```cpp
+std::list<int> c{1, 2, 3};
+for (auto it = c.begin(); it != c.end(); ++it) {
+    if (*it == 2) c.erase(it);
+}
+```''',
+        'question': '把 `vector` 换成 `list` 之后，这段循环就安全了吗？',
+        'options': [
+            {'label': 'A', 'text': '安全：list 的 erase 只摘掉这一个节点，别的节点不受影响'},
+            {'label': 'B', 'text': '安全：节点容器的迭代器永远不会失效'},
+            {'label': 'C', 'text': '不安全：erase 之后 it 已失效，再拿它 ++ 仍是未定义行为；只是节点内存常未被复用，所以"看起来正常"'},
+            {'label': 'D', 'text': '编译错误：list::erase 返回 void，不能接返回值'},
+        ],
+        'answer': 'C',
+    },
+    {
+        'id': 159,
+        'chapter_id': 7,
+        'type': 'choice',
+        'title': '选择 8 · 换容器后静默越界',
+        'sort_order': 11,
+        'prompt': '''```cpp
+void feed(const int* p, std::size_t n);
+
+std::deque<int> d{1, 2, 3};
+feed(&d[0], d.size());   // 会怎样？
+```''',
+        'question': '`feed` 约定 `p` 指向连续存放的 `n` 个 `int`。这段代码会怎样？',
+        'options': [
+            {'label': 'A', 'text': '编译失败：deque 没有 data()，拿不到首元素地址'},
+            {'label': 'B', 'text': '编译通过、运行正常，结果正确'},
+            {'label': 'C', 'text': '编译通过，但 deque 的内存不保证连续，feed 会越界读取'},
+            {'label': 'D', 'text': '编译通过，运行时抛出异常'},
+        ],
+        'answer': 'C',
+    },
+    {
+        'id': 160,
+        'chapter_id': 7,
+        'type': 'choice',
+        'title': '选择 9 · 跑一千次都没崩',
+        'sort_order': 12,
+        'prompt': '''```cpp
+// 一段含未定义行为的代码在 CI 上连续跑了 1000 次、全部通过：可以据此认为它是安全的吗？
+```''',
+        'options': [
+            {'label': 'A', 'text': '可以：1000 次全过，出错概率可以忽略'},
+            {'label': 'B', 'text': '不可以：它的表现依赖内存布局、分配器状态与优化等级，要用 ASan/UBSan 这类工具才算验证'},
+            {'label': 'C', 'text': '不可以：把编译优化关掉，再跑 1000 次就行'},
+            {'label': 'D', 'text': '可以：只要 Debug 和 Release 都跑过'},
+        ],
+        'answer': 'B',
+    },
+    {
+        'id': 161,
+        'chapter_id': 7,
+        'type': 'blank',
+        'title': '填空 4 · 循环里删元素',
+        'sort_order': 13,
+        'prompt': '''std::vector<int> v{1, 2, 3, 4};
+for (auto it = v.begin(); it != v.end(); ) {
+    if (*it % 2 == 0) it = v.______(it);
+    else ++it;
+}''',
+        'question': '补全代码：删除所有偶数，并让迭代器安全地续接到下一个元素。',
+        'answer': ['erase'],
+    },
+    # ========== C7 源码阅读题（id 162-166）：keep_notes=1，注释属于代码本体 ==========
+    {
+        'id': 162,
+        'chapter_id': 7,
+        'type': 'blank',
+        'title': '阅读 1 · vector 扩容的三件事',
+        'sort_order': 14,
+        'keep_notes': True,
+        'question': '补全 ① ② ③ 三处关键调用。想清楚：① 为什么故意不用 `std::move`？',
+        'prompt': r'''// 简化版 vector 的扩容：只看「搬家」这一段
+template <class T>
+void mini_vector<T>::grow(std::size_t need) {
+    std::size_t cap = cap_ ? cap_ * 2 : 1;     // 按 2 倍增长（摊还 O(1)）
+    while (cap < need) cap *= 2;
+
+    T* fresh = static_cast<T*>(::operator new(cap * sizeof(T)));
+
+    // ① 在「原始内存」上逐个构造新对象
+    for (std::size_t i = 0; i < size_; ++i)
+        new (fresh + i) T(std::______(data_[i]));
+
+    // ② 旧对象必须被亲手销毁：原始内存不会替你调用析构
+    for (std::size_t i = 0; i < size_; ++i)
+        data_[i].______();
+
+    // ③ 只归还内存，不再调析构（②已经做过了）
+    ::operator ______(data_);
+
+    data_ = fresh;
+    cap_  = cap;
+}''',
+        'answer': [['move_if_noexcept'], ['~T', '~T()'], ['delete']],
+    },
+    {
+        'id': 167,
+        'chapter_id': 7,
+        'type': 'short',
+        'title': '实现 1 · mini_vector：扩容四步',
+        'sort_order': 15,
+        'prompt': '实现简化版动态数组 `mini_vector<T>`（**不许借用任何标准容器**，内存自己管）：\n\n'
+                  '- `size()` / `capacity()` / `empty()`\n'
+                  '- `void reserve(std::size_t n)`：容量不足才重新分配，并把已有元素**搬移**过去\n'
+                  '- `void push_back(const T& v)`：满了先扩容，容量翻倍（起点按 1 算）\n'
+                  '- `operator[]` 的 const / 非 const 两个版本；`begin()` / `end()` 返回 `T*`\n'
+                  '- 析构：**逐个**销毁元素，再放掉原始内存\n\n'
+                  '> 收口：阅读 1 里那四步——新开一块、搬元素、销毁旧元素、放掉旧内存——本次由你自己写。\n'
+                  '> 写对之后你会亲眼看到：**扩容后 `&v[0]` 变了**，这就是迭代器失效的物理原因。',
+        'starter_easy': r'''#include <cstddef>
+#include <new>
+#include <utility>
+
+template <class T>
+class mini_vector {
+    T*          data_ = nullptr;
+    std::size_t size_ = 0;
+    std::size_t cap_  = 0;
+
+public:
+    mini_vector() = default;
+
+    ~mini_vector() {
+        // TODO: 逐个调用元素析构，再放掉原始内存
+    }
+
+    std::size_t size() const     { return size_; }
+    std::size_t capacity() const { return cap_; }
+    bool        empty() const    { return size_ == 0; }
+
+    void reserve(std::size_t n) {
+        if (n <= cap_) return;
+
+        // 第一步：申请原始内存。不要用 new T[n] —— 那会构造 n 个元素，
+        //         size 与 capacity 就分不开了。
+        //   T* fresh = static_cast<T*>(::operator new(n * sizeof(T)));
+
+        // 第二步：把旧元素搬过去（这是构造，不是赋值）
+
+        // 第三步：逐个销毁旧元素
+
+        // 第四步：只归还内存，然后更新 data_ 与 cap_
+    }
+
+    void push_back(const T& v) {
+        // TODO: size_ == cap_ 时先 reserve(cap_ ? cap_ * 2 : 1)；
+        //       再在 data_ + size_ 的位置构造 v，然后 ++size_
+    }
+
+    T&       operator[](std::size_t i)       { return data_[i]; }
+    const T& operator[](std::size_t i) const { return data_[i]; }
+
+    T* begin() { return data_; }
+    T* end()   { return data_ + size_; }
+
+    mini_vector(const mini_vector&) = delete;
+    mini_vector& operator=(const mini_vector&) = delete;
+};
+
+// 只实现，不要写 main（隐藏测试会提供）
+''',
+        'starter_medium': r'''#include <cstddef>
+#include <new>
+#include <utility>
+
+// 实现 mini_vector<T>：reserve / push_back / operator[] / begin / end / 析构。
+// 要点：原始内存 + placement new；扩容时搬移完元素必须销毁旧元素；
+//       析构函数要逐个销毁元素后再归还内存。
+
+// 只实现，不要写 main（隐藏测试会提供）
+''',
+        'starter_hard': r'''#include <cstddef>
+#include <new>
+
+// 需求：手写动态数组（自动翻倍扩容、随机访问、析构不泄漏）。
+
+// 只实现，不要写 main（隐藏测试会提供）
+''',
+        'test_driver': r'''#include <cstdio>
+#include <cstddef>
+
+struct Tracked {   // 能数清「当前有多少个对象活着」
+    static int alive;
+    int v;
+    Tracked() : v(0) { ++alive; }
+    explicit Tracked(int x) : v(x) { ++alive; }
+    Tracked(const Tracked& o) : v(o.v) { ++alive; }
+    Tracked(Tracked&& o) noexcept : v(o.v) { ++alive; }
+    Tracked& operator=(const Tracked& o) { v = o.v; return *this; }
+    Tracked& operator=(Tracked&& o) noexcept { v = o.v; return *this; }
+    ~Tracked() { --alive; }
+};
+int Tracked::alive = 0;
+
+int main() {
+    int fail = 0;
+
+    {   // 1 起点：空容器
+        mini_vector<int> v;
+        if (v.size() != 0 || v.capacity() != 0 || !v.empty()) {
+            std::printf("FAIL: 空容器应为 size=0 / capacity=0 / empty()=true\n"); ++fail;
+        }
+    }
+
+    {   // 2 反复扩容后元素不丢、不错位
+        mini_vector<int> v;
+        for (int i = 0; i < 50; ++i) v.push_back(i * 3);
+        if (v.size() != 50) { std::printf("FAIL: push_back 50 次后 size 应为 50\n"); ++fail; }
+        if (v.capacity() < v.size()) { std::printf("FAIL: capacity 不能小于 size\n"); ++fail; }
+        int bad = 0;
+        for (int i = 0; i < 50; ++i) if (v[i] != i * 3) { bad = i + 1; break; }
+        if (bad) { std::printf("FAIL: 第 %d 个元素在扩容后错位，旧元素没搬过去\n", bad); ++fail; }
+        int seen = 0;
+        for (auto it = v.begin(); it != v.end(); ++it) ++seen;
+        if (seen != 50) { std::printf("FAIL: begin()..end() 应能遍历 50 个元素\n"); ++fail; }
+    }
+
+    {   // 3 容量满了必须重新分配 —— 迭代器失效的物理原因
+        mini_vector<int> v;
+        v.reserve(2);
+        v.push_back(7);
+        v.push_back(8);
+        const int* p0 = &v[0];
+        v.push_back(9);
+        if (&v[0] == p0) { std::printf("FAIL: 容量满后 push_back 必须重新分配，&v[0] 应该变\n"); ++fail; }
+        if (v[0] != 7 || v[2] != 9) { std::printf("FAIL: 扩容后元素顺序错了\n"); ++fail; }
+    }
+
+    {   // 4 reserve 只借地，不造元素
+        mini_vector<int> v;
+        v.reserve(8);
+        if (v.capacity() < 8) { std::printf("FAIL: reserve(8) 后 capacity 应 >= 8\n"); ++fail; }
+        if (v.size() != 0) { std::printf("FAIL: reserve 不应改变 size\n"); ++fail; }
+        v.push_back(1);
+        const int* p0 = &v[0];
+        for (int i = 0; i < 7; ++i) v.push_back(i);
+        if (&v[0] != p0) { std::printf("FAIL: reserve(8) 之内再 push 7 次不应重新分配\n"); ++fail; }
+    }
+
+    {   // 5 构造与析构配平
+        Tracked::alive = 0;
+        {
+            mini_vector<Tracked> v;
+            for (int i = 0; i < 20; ++i) v.push_back(Tracked(i));
+            if (Tracked::alive != 20) {
+                std::printf("FAIL: 容器内应恰好有 20 个存活元素，实际 %d（旧元素没销毁？空槽也构造了对象？）\n",
+                            Tracked::alive); ++fail;
+            }
+            if (v[19].v != 19) { std::printf("FAIL: 元素搬移后值错了\n"); ++fail; }
+        }
+        if (Tracked::alive != 0) {
+            std::printf("FAIL: 析构后仍有 %d 个元素存活，说明没逐个销毁\n", Tracked::alive); ++fail;
+        }
+    }
+
+    if (fail == 0) std::printf("PASS\n");
+    return fail;
+}
+''',
+        'total_cases': 13,
+        'time_limit_ms': 2000,
+    },
+    {
+        'id': 163,
+        'chapter_id': 7,
+        'type': 'blank',
+        'title': '阅读 2 · list 只改指针',
+        'sort_order': 16,
+        'keep_notes': True,
+        'question': '补全 ① ②。想清楚：为什么 `insert` 之后，原本指向**其他节点**的迭代器一个都没失效？',
+        'prompt': r'''// 简化版 list：带哨兵的双向链表
+template <class T>
+class mini_list {
+    struct node { node* prev; node* next; T value; };
+    node        head_;          // 哨兵：head_.next 是首元素，head_.prev 是尾元素
+    std::size_t size_ = 0;
+
+public:
+    // 在 pos 之前插入：只分配一个新节点、改 4 个指针
+    node* insert(node* pos, const T& v) {
+        node* n = new node{______, pos, v};   // ① 新节点的前驱是谁
+
+        pos->prev->next = n;
+        pos->prev       = n;
+
+        ++size_;
+        return n;                             // 老节点地址一个都没变
+    }
+
+    // erase：摘链 + 归还内存，然后告诉调用方「下一个」在哪
+    node* erase(node* pos) {
+        node* after = pos->next;
+
+        pos->prev->next = pos->next;
+        pos->next->prev = pos->prev;
+        delete pos;
+
+        --size_;
+        return ______;                        // ② 循环要靠它续接
+    }
+};''',
+        'answer': [['pos->prev'], ['after']],
+    },
+    {
+        'id': 168,
+        'chapter_id': 7,
+        'type': 'short',
+        'title': '实现 2 · mini_list：只改指针',
+        'sort_order': 17,
+        'prompt': '用**哨兵节点**实现简化版双向链表 `mini_list<T>`（不许借用任何标准容器）：\n\n'
+                  '- `size()` / `empty()`\n'
+                  '- `void push_back(const T& v)` / `void push_front(const T& v)`\n'
+                  '- 迭代器：`begin()`（首元素）、`end()`（哨兵），支持 `*it` / `++it` / `==` `!=`\n'
+                  '- `iterator insert(iterator pos, const T& v)`：在 pos **之前**插入，返回新元素的迭代器\n'
+                  '- `iterator erase(iterator pos)`：删除 pos，返回**下一个**元素的迭代器\n'
+                  '- 析构：释放所有节点\n\n'
+                  '> 收口：`insert` / `erase` 只改指针，**节点地址不变** ⇒ 指向其他节点的迭代器与引用全部继续有效。\n'
+                  '> 阅读 2 里那句「list 上换成 erase 也还是 UB」，这一关你会明白 UB 只是「用了失效的迭代器」，'
+                  '而**没用到的迭代器一个都没坏**。',
+        'starter_easy': r'''#include <cstddef>
+
+template <class T>
+class mini_list {
+    struct node {
+        T     value;
+        node* prev;
+        node* next;
+        node() : value(), prev(this), next(this) {}
+        explicit node(const T& v) : value(v), prev(nullptr), next(nullptr) {}
+    };
+
+    node        head_;   // 哨兵：head_.next 是首元素，head_.prev 是尾元素
+    std::size_t size_ = 0;
+
+public:
+    class iterator {
+    public:
+        // ⚠️ p_ 只能是 public：C++ 里内嵌类能访问外层类的私有成员，反过来不行。
+        //    insert / erase 要用到 pos 里的指针，所以这里必须放开。
+        node* p_;
+        explicit iterator(node* p) : p_(p) {}
+        T& operator*() const { return p_->value; }
+        iterator& operator++() { p_ = p_->next; return *this; }
+        bool operator!=(const iterator& o) const { return p_ != o.p_; }
+        bool operator==(const iterator& o) const { return p_ == o.p_; }
+    };
+
+    mini_list() = default;
+
+    ~mini_list() {
+        // TODO: 从 head_.next 开始逐个 delete，直到转回 &head_
+    }
+
+    std::size_t size() const { return size_; }
+    bool        empty() const { return size_ == 0; }
+    iterator begin() { return iterator(head_.next); }
+    iterator end()   { return iterator(&head_); }
+
+    // 在 pos 之前插入，返回新节点；只改 4 个指针
+    iterator insert(iterator pos, const T& v) {
+        // TODO: node* cur = pos.p_; 新节点挂在 cur->prev 与 cur 之间
+        //       别忘了 ++size_
+        return pos;
+    }
+
+    // 删除 pos，返回下一个（这就是「边遍历边删」能成立的原因）
+    iterator erase(iterator pos) {
+        // TODO: 摘链、delete、--size_；注意不能 delete 哨兵
+        return pos;
+    }
+
+    void push_back(const T& v)  { insert(end(), v); }
+    void push_front(const T& v) { insert(begin(), v); }
+
+    mini_list(const mini_list&) = delete;
+    mini_list& operator=(const mini_list&) = delete;
+};
+
+// 只实现，不要写 main（隐藏测试会提供）
+''',
+        'starter_medium': r'''#include <cstddef>
+
+// 实现 mini_list<T>（哨兵双向链表）：push_back / push_front / insert / erase /
+// begin / end / size / 析构。
+// 要点：insert 在 pos 之前插入，只改指针（旧节点地址不变）；
+//       erase 必须返回下一个迭代器；析构要 delete 掉每个节点。
+
+// 只实现，不要写 main（隐藏测试会提供）
+''',
+        'starter_hard': r'''#include <cstddef>
+
+// 需求：手写双向链表（两端插入、任意位置插入与删除、迭代器遍历、析构不泄漏）。
+
+// 只实现，不要写 main（隐藏测试会提供）
+''',
+        'test_driver': r'''#include <cstdio>
+#include <cstddef>
+
+struct Tracked {   // 能数清「当前有多少个对象活着」
+    static int alive;
+    int v;
+    Tracked() : v(0) { ++alive; }
+    explicit Tracked(int x) : v(x) { ++alive; }
+    Tracked(const Tracked& o) : v(o.v) { ++alive; }
+    Tracked(Tracked&& o) noexcept : v(o.v) { ++alive; }
+    Tracked& operator=(const Tracked& o) { v = o.v; return *this; }
+    Tracked& operator=(Tracked&& o) noexcept { v = o.v; return *this; }
+    ~Tracked() { --alive; }
+};
+int Tracked::alive = 0;
+
+static int collect(mini_list<int>& l, int* out, int cap) {
+    int n = 0;
+    for (auto it = l.begin(); it != l.end(); ++it) {
+        if (n < cap) out[n] = *it;
+        ++n;
+    }
+    return n;
+}
+
+int main() {
+    int fail = 0;
+
+    {   // 1 空链表
+        mini_list<int> l;
+        if (l.size() != 0 || !l.empty()) {
+            std::printf("FAIL: 空链表应 size=0 且 empty()=true\n"); ++fail;
+        }
+        if (l.begin() != l.end()) { std::printf("FAIL: 空链表的 begin() 应等于 end()\n"); ++fail; }
+    }
+
+    {   // 2 尾插 + 遍历
+        mini_list<int> l;
+        for (int i = 1; i <= 4; ++i) l.push_back(i);
+        int buf[8];
+        int n = collect(l, buf, 8);
+        if (n != 4) { std::printf("FAIL: push_back 4 次后应能遍历到 4 个元素\n"); ++fail; }
+        if (n == 4 && (buf[0] != 1 || buf[3] != 4)) { std::printf("FAIL: 尾插顺序错了\n"); ++fail; }
+        if (l.size() != 4) { std::printf("FAIL: push_back 4 次后 size 应为 4\n"); ++fail; }
+    }
+
+    {   // 3 两端插
+        mini_list<int> l;
+        l.push_back(2);
+        l.push_front(1);
+        l.push_back(3);
+        int buf[8];
+        int n = collect(l, buf, 8);
+        if (!(n == 3 && buf[0] == 1 && buf[1] == 2 && buf[2] == 3)) {
+            std::printf("FAIL: push_front / push_back 之后顺序应为 1 2 3\n"); ++fail;
+        }
+    }
+
+    {   // 4 中间插入只改指针：原迭代器必须继续有效
+        mini_list<int> l;
+        l.push_back(1);
+        l.push_back(3);
+        auto it = l.begin();
+        ++it;                       // 指向 3
+        int* p = &*it;
+        l.insert(it, 2);            // 在 3 之前插入 2
+        if (&*it != p) { std::printf("FAIL: insert 之后原迭代器失效了，节点被搬走了\n"); ++fail; }
+        int buf[8];
+        int n = collect(l, buf, 8);
+        if (!(n == 3 && buf[0] == 1 && buf[1] == 2 && buf[2] == 3)) {
+            std::printf("FAIL: 中间插入后顺序应为 1 2 3\n"); ++fail;
+        }
+    }
+
+    {   // 5 insert(end(), v) 等价于尾插
+        mini_list<int> l;
+        l.push_back(1);
+        l.insert(l.end(), 2);
+        int buf[8];
+        int n = collect(l, buf, 8);
+        if (!(n == 2 && buf[0] == 1 && buf[1] == 2)) {
+            std::printf("FAIL: insert(end(), v) 应插到尾部\n"); ++fail;
+        }
+    }
+
+    {   // 6 erase 返回下一个：边遍历边删才成立
+        mini_list<int> l;
+        for (int i = 1; i <= 6; ++i) l.push_back(i);
+        for (auto it = l.begin(); it != l.end(); ) {
+            if (*it % 2 == 0) it = l.erase(it);
+            else              ++it;
+        }
+        int buf[8];
+        int n = collect(l, buf, 8);
+        if (!(n == 3 && buf[0] == 1 && buf[1] == 3 && buf[2] == 5)) {
+            std::printf("FAIL: 删掉偶数后应剩 1 3 5，erase 必须返回下一个迭代器\n"); ++fail;
+        }
+        if (l.size() != 3) { std::printf("FAIL: 删除后 size 应为 3\n"); ++fail; }
+    }
+
+    {   // 7 析构：节点里的元素要被销毁
+        Tracked::alive = 0;
+        {
+            mini_list<Tracked> l;
+            for (int i = 0; i < 5; ++i) l.push_back(Tracked(i));
+            if (l.size() != 5) { std::printf("FAIL: 5 次 push_back 后 size 应为 5\n"); ++fail; }
+        }
+        if (Tracked::alive != 0) {
+            std::printf("FAIL: 析构后仍有 %d 个元素存活，节点没 delete 完\n", Tracked::alive); ++fail;
+        }
+    }
+
+    if (fail == 0) std::printf("PASS\n");
+    return fail;
+}
+''',
+        'total_cases': 13,
+        'time_limit_ms': 2000,
+    },
+    {
+        'id': 164,
+        'chapter_id': 7,
+        'type': 'blank',
+        'title': '阅读 3 · unordered_map 的桶',
+        'sort_order': 18,
+        'keep_notes': True,
+        'question': '补全 ① ②。注意 `rehash` 里到底换掉了什么：为什么它能让迭代器全失效，却一个节点都不搬？',
+        'prompt': r'''// 简化版 unordered_map：链地址法（数组 + 单链表）
+template <class K, class V>
+class mini_umap {
+    struct node { K key; V value; node* next; };
+
+    std::vector<node*> buckets_;    // 每个桶是一条单链表
+    std::size_t        size_ = 0;
+
+    // ① 同一个 key 永远落到同一个桶
+    std::size_t bucket_of(const K& key) const {
+        return std::hash<K>{}(key) % ______;
+    }
+
+public:
+    node* find(const K& key) {
+        std::size_t b = bucket_of(key);
+        for (node* p = buckets_[b]; p; p = p->______) {   // ② 顺着链走
+            if (p->key == key) return p;
+        }
+        return nullptr;                                   // 桶空了 = 没找到
+    }
+
+    void rehash(std::size_t newCap) {
+        std::vector<node*> fresh(newCap, nullptr);
+
+        for (node* head : buckets_) {
+            while (head) {
+                node* nxt = head->next;
+                std::size_t b = std::hash<K>{}(head->key) % newCap;
+
+                head->next = fresh[b];   // 头插
+                fresh[b]   = head;
+                head       = nxt;
+            }
+        }
+
+        buckets_.swap(fresh);   // ③ 只换桶数组，节点还留在原来的地址上
+    }
+};''',
+        'answer': [['buckets_.size()', 'bucket_count()'], ['next']],
+    },
+    {
+        'id': 169,
+        'chapter_id': 7,
+        'type': 'short',
+        'title': '实现 3 · mini_unordered_map：链地址法',
+        'sort_order': 19,
+        'prompt': '用**链地址法**实现简化版哈希表 `mini_unordered_map<K, V>`'
+                  '（每个桶挂一条单向链表，不许借用任何标准容器）：\n\n'
+                  '- `size()` / `bucket_count()` / `load_factor()`\n'
+                  '- `V& operator[](const K& key)`：不存在则插入 `V{}`\n'
+                  '- `void insert(const K& key, const V& val)`：已存在则**覆盖**，不新增\n'
+                  '- `V* find(const K& key)`：找不到返回 `nullptr`\n'
+                  '- `bool erase(const K& key)`：删掉返回 true，没找到返回 false\n'
+                  '- 扩容规则：`size() > bucket_count()` 时桶数**翻倍**，'
+                  '且**只把已有节点重新挂到新桶上，不重新创建节点**\n\n'
+                  '> 收口：阅读 3 里 `rehash` 换掉的只是「桶数组」，节点一个都没搬——\n'
+                  '> 所以迭代器（记着桶位置）全废，而引用/指针（指着节点）全都还活着。这一关你自己验证一遍。',
+        'starter_easy': r'''#include <cstddef>
+#include <functional>
+
+template <class K, class V>
+class mini_unordered_map {
+    struct node {
+        K     key;
+        V     value;
+        node* next;
+        node(const K& k, const V& v) : key(k), value(v), next(nullptr) {}
+    };
+
+    node**      buckets_ = nullptr;   // buckets_[i] 是第 i 个桶的链表头
+    std::size_t bucketCount_ = 8;
+    std::size_t size_ = 0;
+
+    std::size_t bucket_of(const K& key) const {
+        return std::hash<K>{}(key) % bucketCount_;
+    }
+
+public:
+    mini_unordered_map() {
+        // TODO: 分配 bucketCount_ 个 node*，全部置 nullptr
+    }
+
+    ~mini_unordered_map() {
+        // TODO: 每个桶的链表逐个 delete，最后 delete[] buckets_
+    }
+
+    std::size_t size() const         { return size_; }
+    std::size_t bucket_count() const { return bucketCount_; }
+    double      load_factor() const {
+        return static_cast<double>(size_) / static_cast<double>(bucketCount_);
+    }
+
+    V& operator[](const K& key) {
+        // TODO: 桶里找到就返回 value；找不到就 new 一个 node(key, V{}) 头插进桶，再返回
+    }
+
+    void insert(const K& key, const V& val) {
+        // TODO: 已存在则只覆盖 value；否则头插进 bucket_of(key) 这个桶，++size_，
+        //       然后若 size_ > bucketCount_ 就 rehash（桶数翻倍、只重挂指针）
+    }
+
+    V* find(const K& key) {
+        // TODO: 遍历 bucket_of(key) 那条链
+        return nullptr;
+    }
+
+    bool erase(const K& key) {
+        // TODO: 从链上摘掉；注意要删的可能正好是链表头
+        return false;
+    }
+
+    mini_unordered_map(const mini_unordered_map&) = delete;
+    mini_unordered_map& operator=(const mini_unordered_map&) = delete;
+};
+
+// 只实现，不要写 main（隐藏测试会提供）
+''',
+        'starter_medium': r'''#include <cstddef>
+#include <functional>
+
+// 实现 mini_unordered_map<K, V>（链地址法）：operator[] / insert / find / erase /
+// size / bucket_count / load_factor / 析构。
+// 要点：冲突用链表串；size 超过桶数就翻倍扩容；
+//       扩容时只把已有节点重新挂到新桶，不要重建节点（否则引用会失效）。
+
+// 只实现，不要写 main（隐藏测试会提供）
+''',
+        'starter_hard': r'''#include <cstddef>
+#include <functional>
+
+// 需求：手写哈希表（链地址法、自动扩容、增删查、析构不泄漏）。
+
+// 只实现，不要写 main（隐藏测试会提供）
+''',
+        'test_driver': r'''#include <cstdio>
+#include <cstddef>
+
+int main() {
+    int fail = 0;
+
+    {   // 1 空表
+        mini_unordered_map<int, int> m;
+        if (m.size() != 0) { std::printf("FAIL: 空表 size 应为 0\n"); ++fail; }
+        if (m.bucket_count() < 1) { std::printf("FAIL: 桶数至少应为 1\n"); ++fail; }
+        if (m.find(1) != nullptr) { std::printf("FAIL: 空表 find 应返回 nullptr\n"); ++fail; }
+    }
+
+    {   // 2 insert / find / 覆盖
+        mini_unordered_map<int, int> m;
+        m.insert(1, 10);
+        m.insert(2, 20);
+        m.insert(1, 11);
+        if (m.size() != 2) { std::printf("FAIL: 重复 insert 同一个 key 不应增加 size\n"); ++fail; }
+        int* p = m.find(1);
+        if (p == nullptr || *p != 11) { std::printf("FAIL: 重复 insert 应覆盖旧值\n"); ++fail; }
+        if (m.find(99) != nullptr) { std::printf("FAIL: 不存在的 key 应返回 nullptr\n"); ++fail; }
+    }
+
+    {   // 3 operator[] 不存在则插入默认值
+        mini_unordered_map<int, int> m;
+        m[5] = 50;
+        if (m.size() != 1) { std::printf("FAIL: operator[] 写入后 size 应为 1\n"); ++fail; }
+        if (m[5] != 50) { std::printf("FAIL: operator[] 读回的值不对\n"); ++fail; }
+        int v = m[6];
+        if (v != 0) { std::printf("FAIL: operator[] 遇到缺失的 key 应插入默认值 V{}\n"); ++fail; }
+        if (m.size() != 2) { std::printf("FAIL: operator[] 读缺失的 key 也应把它插进去\n"); ++fail; }
+    }
+
+    {   // 4 500 个键必然挤进同一个桶 —— 冲突链必须串对
+        mini_unordered_map<int, int> m;
+        for (int i = 0; i < 500; ++i) m.insert(i, i * 2);
+        if (m.size() != 500) { std::printf("FAIL: 插入 500 个不同 key 后 size 应为 500\n"); ++fail; }
+        int badKey = -1;
+        for (int i = 0; i < 500; ++i) {
+            int* p = m.find(i);
+            if (p == nullptr || *p != i * 2) { badKey = i; break; }
+        }
+        if (badKey >= 0) { std::printf("FAIL: key=%d 查不回来，冲突链没串好\n", badKey); ++fail; }
+        if (m.load_factor() > 1.0) {
+            std::printf("FAIL: 装填因子超过 1，size > bucket_count 时应翻倍扩容\n"); ++fail;
+        }
+    }
+
+    {   // 5 rehash 只重挂桶里的指针，节点不许搬家
+        mini_unordered_map<int, int> m;
+        m.insert(7, 70);
+        int* p = m.find(7);
+        std::size_t before = m.bucket_count();
+        for (int i = 0; i < 200; ++i) m.insert(1000 + i, i);
+        if (m.bucket_count() <= before) { std::printf("FAIL: 插入 200 个键后桶数应增长\n"); ++fail; }
+        if (m.find(7) != p) { std::printf("FAIL: rehash 后节点地址变了，应只重挂指针不重建节点\n"); ++fail; }
+        if (p == nullptr || *p != 70) { std::printf("FAIL: rehash 之后旧值丢了\n"); ++fail; }
+    }
+
+    {   // 6 erase：存在的、不存在的
+        mini_unordered_map<int, int> m;
+        for (int i = 0; i < 40; ++i) m.insert(i, i);
+        if (!m.erase(20)) { std::printf("FAIL: erase 存在的 key 应返回 true\n"); ++fail; }
+        if (m.find(20) != nullptr) { std::printf("FAIL: erase 之后不应再找到该 key\n"); ++fail; }
+        if (m.size() != 39) { std::printf("FAIL: erase 之后 size 应减 1\n"); ++fail; }
+        if (m.erase(20)) { std::printf("FAIL: erase 不存在的 key 应返回 false\n"); ++fail; }
+        if (m.size() != 39) { std::printf("FAIL: 删除失败不应改变 size\n"); ++fail; }
+    }
+
+    {   // 7 逐个删空（覆盖「删的正好是链表头」），删空后还能继续用
+        mini_unordered_map<int, int> m;
+        for (int i = 0; i < 60; ++i) m.insert(i, i);
+        int badKey = -1;
+        for (int i = 0; i < 60; ++i) if (!m.erase(i)) { badKey = i; break; }
+        if (badKey >= 0) { std::printf("FAIL: 逐个删除时 key=%d 删不掉\n", badKey); ++fail; }
+        if (m.size() != 0) { std::printf("FAIL: 全部删除后 size 应为 0\n"); ++fail; }
+        m.insert(1, 1);
+        if (m.size() != 1 || m.find(1) == nullptr) {
+            std::printf("FAIL: 删空之后应还能继续插入查找\n"); ++fail;
+        }
+    }
+
+    if (fail == 0) std::printf("PASS\n");
+    return fail;
+}
+''',
+        'total_cases': 24,
+        'time_limit_ms': 2000,
+    },
+    {
+        'id': 165,
+        'chapter_id': 7,
+        'type': 'blank',
+        'title': '阅读 4 · 红黑树旋转与 ++it',
+        'sort_order': 20,
+        'keep_notes': True,
+        'question': '补全 ① ② ③。想清楚：左旋之后，x 与 y 的父子关系是怎么换过来的？',
+        'prompt': r'''// 简化版红黑树（map 的底层）：只看左旋与中序后继
+// 左旋：把 x 的右孩子 y 提上来，x 降为 y 的左孩子
+void rotate_left(node* x) {
+    node* y = x->right;
+
+    x->right = y->left;                 // y 的左子树改挂到 x 的右边
+    if (y->left) y->left->parent = x;
+
+    y->parent = x->parent;              // y 顶替 x 原来的位置
+    if (!x->parent)                root_ = y;
+    else if (x == x->parent->left) x->parent->left  = y;
+    else                           x->parent->right = y;
+
+    y->______ = x;                      // ① x 挂到 y 的哪一侧
+    x->parent = ______;                 // ② x 的新父亲是谁
+}
+
+// 中序后继：二叉搜索树「迭代器 ++」的实现
+node* next_node(node* n) {
+    if (n->______) {                    // ③ 有哪棵子树，才需要往下钻
+        n = n->right;                   //    然后一直走到底
+        while (n->left) n = n->left;
+        return n;
+    }
+    // 没有右子树：往上找「第一个把我当左孩子的祖先」
+    while (n->parent && n == n->parent->right) n = n->parent;
+    return n->parent;
+}''',
+        'answer': [['left'], ['y'], ['right']],
+    },
+    {
+        'id': 166,
+        'chapter_id': 7,
+        'type': 'blank',
+        'title': '阅读 5 · deque 的分段连续',
+        'sort_order': 21,
+        'keep_notes': True,
+        'question': '补全 ① ②。想清楚：为什么拿 `&d[0]` 当「连续数组」的首地址用会出事？',
+        'prompt': r'''// 简化版 deque：中控器 + 定长块
+// 注：块大小按 512 字节切，是某个具体实现（libstdc++）的取舍，不是标准要求
+template <class T>
+class mini_deque {
+    // ① 每块能放多少个元素
+    static constexpr std::size_t kBlock = 512 / ______ > 1 ? 512 / sizeof(T) : 1;
+
+    T**         map_;       // 中控器：一张「块指针数组」
+    std::size_t mapSize_;   // 中控器容量
+    std::size_t head_;      // 首元素在第几块
+    std::size_t offset_;    // 首元素在块内第几个
+
+    // ② 随机访问：先算块号，再算块内偏移
+    T& operator[](std::size_t i) {
+        std::size_t pos = offset_ + i;
+        return map_[head_ + pos / ______][pos % kBlock];
+    }
+};''',
+        'answer': [['sizeof(T)'], ['kBlock']],
     },
     # ================= C8 客观题（id 53-58） =================
     {
@@ -1911,6 +2832,7 @@ while (f >> x) { /* ... */ }
         'prompt': '''std::ifstream f("a.txt");
 std::string line;
 while (std::________(f, line)) { /* 逐行读 */ }''',
+        'question': '请补全代码：用 std::getline 从文件流逐行读取到 line。',
         'answer': ['getline'],
     },
     {
@@ -2145,8 +3067,7 @@ cv.________(lock, []{ return ready; });   // 带谓词，防虚假唤醒''',
         'type': 'blank',
         'title': '填空 1 · 预处理占位符',
         'sort_order': 4,
-        'prompt': '''// 用预处理语句防注入，占位符是 ________
-// stmt = conn.prepare("SELECT * FROM t WHERE id = ?");''',
+        'prompt': '''std::string sql = "SELECT * FROM t WHERE id = ________";   // 用预处理语句防注入，占位符写在这里''',
         'answer': ['?'],
     },
     {
@@ -2335,7 +3256,10 @@ void f(T t);''',
         'type': 'blank',
         'title': '填空 3 · co_yield',
         'sort_order': 6,
-        'prompt': '''// 协程生成器里产出值的关键字是 ________''',
+        'prompt': '''generator<int> gen() {
+    for (int i = 0; i < 3; ++i)
+        ________ i;   // 协程生成器里产出值的关键字
+}''',
         'answer': ['co_yield'],
     },
     # ================= C14 客观题（id 89-94） =================
@@ -3375,7 +4299,7 @@ int main() {
         'chapter_id': 6,
         'type': 'short',
         'title': '短题 1 · optional 返回',
-        'sort_order': 7,
+        'sort_order': 9,
         'prompt': '实现 `std::optional<int> find_first_even(const std::vector<int>& v)`：\n'
                   '返回第一个偶数；没有偶数则返回 `std::nullopt`。\n\n'
                   '> 考点：optional 表示"可能有值"，nullopt 表示无值。',
@@ -3426,7 +4350,7 @@ int main() {
         'chapter_id': 6,
         'type': 'short',
         'title': '短题 2 · string_view 悬垂修复',
-        'sort_order': 8,
+        'sort_order': 10,
         'prompt': '下面的函数返回局部 `std::string` 的 `string_view`，对象销毁后视图悬垂。\n'
                   '修复它：返回字符串字面量的 view（静态存储期，不悬垂）。\n\n'
                   '> 考点：string_view 不拥有内存，指向的对象须在其生命周期内。',
@@ -3472,7 +4396,7 @@ int main() {
         'chapter_id': 6,
         'type': 'short',
         'title': '短题 3 · variant 类型安全访问',
-        'sort_order': 9,
+        'sort_order': 11,
         'prompt': '实现 `std::string describe(const std::variant<int, std::string>& v)`：\n'
                   '用 `std::visit` 访问，int 返回 `"int:42"` 形式，string 返回 `"str:hi"` 形式。\n\n'
                   '> 考点：std::visit + 泛型 lambda + if constexpr 区分类型。',
@@ -3530,7 +4454,7 @@ int main() {
         'chapter_id': 6,
         'type': 'short',
         'title': '短题 4 · optional 重构错误处理',
-        'sort_order': 10,
+        'sort_order': 12,
         'prompt': '用 `optional` 替代"错误码"：实现 `std::optional<int> find_divisible(const std::vector<int>& v, int d)`，\n'
                   '返回第一个能被 d 整除的数；没有则返回 `std::nullopt`。\n\n'
                   '> 考点：optional 表达"可能失败"，替代魔法值 / 错误码。',
@@ -3581,7 +4505,7 @@ int main() {
         'chapter_id': 6,
         'type': 'boss',
         'title': 'Boss · 类型安全配置解析器',
-        'sort_order': 11,
+        'sort_order': 14,
         'prompt': '实现一个简单的类型安全配置类 `Config`：\n\n'
                   '- `void set(const std::string& key, const std::string& val)`：存配置\n'
                   '- `std::optional<std::string> get_str(const std::string& key)`：存在则返回值，否则 nullopt\n'
@@ -3652,7 +4576,7 @@ int main() {
         'chapter_id': 7,
         'type': 'short',
         'title': '短题 1 · 容器选型：set 去重排序',
-        'sort_order': 7,
+        'sort_order': 22,
         'prompt': '实现 `std::vector<int> unique_sorted(const std::vector<int>& v)`：\n'
                   '用 `std::set` 去重并按升序排序。\n\n'
                   '> 考点：容器选型——set 自带去重 + 有序。',
@@ -3702,17 +4626,17 @@ int main() {
         'chapter_id': 7,
         'type': 'short',
         'title': '短题 2 · 迭代器失效修复',
-        'sort_order': 8,
-        'prompt': '下面的循环在 `erase` 后继续 `++it`，迭代器已失效，是未定义行为。\n'
-                  '用 erase-remove 惯用法修复 `remove_even`（删除所有偶数）。\n\n'
-                  '> 考点：vector erase 使迭代器失效；erase-remove 惯用法。',
+        'sort_order': 23,
+        'prompt': '`remove_even` 要删除 `v` 中所有偶数。下面的实现能编译、多数情况下也"看起来对"，'
+                  '但它有 bug。找出问题并修复（提示：注意循环体里容器本身发生了变化）。\n\n'
+                  '> 考点：遍历过程中修改容器 ⇒ 迭代器失效。',
         'starter_easy': r'''#include <vector>
 #include <algorithm>
 
-// BUG: erase 后 it 失效。用 erase-remove 惯用法修复。
+// TODO: 这段代码能编译、看起来也能跑，但有隐蔽的 bug —— 自己找出来并修好。
 void remove_even(std::vector<int>& v) {
     for (auto it = v.begin(); it != v.end(); ++it) {
-        if (*it % 2 == 0) v.erase(it);   // BUG: it 失效
+        if (*it % 2 == 0) v.erase(it);
     }
 }
 
@@ -3721,14 +4645,15 @@ void remove_even(std::vector<int>& v) {
         'starter_medium': r'''#include <vector>
 #include <algorithm>
 
-// 修复 remove_even：用 v.erase(std::remove_if(...), v.end()) 删除所有偶数。
+// 修复 remove_even：删除所有偶数。
+// 想清楚：为什么在循环里直接 erase 是不安全的？
 
 // 只实现，不要写 main（隐藏测试会提供）
 ''',
         'starter_hard': r'''#include <vector>
 #include <algorithm>
 
-// 需求：remove_even 删除所有偶数，避免迭代器失效。
+// 需求：remove_even 删除所有偶数。
 
 // 只实现，不要写 main（隐藏测试会提供）
 ''',
@@ -3754,7 +4679,7 @@ int main() {
         'chapter_id': 7,
         'type': 'short',
         'title': '短题 3 · 自定义比较器：降序 set',
-        'sort_order': 9,
+        'sort_order': 24,
         'prompt': '实现 `std::set<int, std::greater<int>> make_desc_set(const std::vector<int>& v)`：\n'
                   '返回一个降序排列的 set。\n\n'
                   '> 考点：自定义比较器（std::greater）改变容器排序。',
@@ -3808,7 +4733,7 @@ int main() {
         'chapter_id': 7,
         'type': 'short',
         'title': '短题 4 · 算法组合：过滤 + 变换',
-        'sort_order': 10,
+        'sort_order': 25,
         'prompt': '实现 `std::vector<int> filter_and_double(const std::vector<int>& v)`：\n'
                   '先过滤出正数，再把每个正数翻倍。可用 `std::copy_if` + `std::transform`，或手写。\n\n'
                   '> 考点：算法组合完成数据流水线。',
@@ -3858,7 +4783,7 @@ int main() {
         'chapter_id': 7,
         'type': 'boss',
         'title': 'Boss · LRU 缓存',
-        'sort_order': 11,
+        'sort_order': 26,
         'prompt': '实现一个 LRU（最近最少使用）缓存 `LRUCache`：\n\n'
                   '- `LRUCache(int capacity)`：构造，容量 capacity\n'
                   '- `int get(int key)`：存在则返回值并标记为最近使用，否则返回 -1\n'
@@ -6091,6 +7016,1494 @@ int main() {
         'total_cases': 3,
         'time_limit_ms': 2000,
     },
+    # ================= C1 扩充（id 170-177，2026-10-20） =================
+    # 主线：同一个知识点穿三关 —— ① 入门选择题（会不会/是不是）→
+    #       ② 源码阅读填空（为什么，看标准细节）→ ③ 自己实现（写错当场崩）。
+    #   推导线：11（auto 衰减）→ 175（decltype(auto) + 只读零拷贝绑定）→ 1（自己写）
+    #   类关键字线：172（没有 override 就静默不覆盖）→ 15（补 override 让编译期报错）→ 3（自己写）
+    #   初始化线：173（花括号抢走重载）→ 174（initializer_list 存成员 = 悬垂）→ 4/177（自己写）
+    #   枚举线：171（enum class 哪行编译不过）→ 176（自己重载位运算 + constexpr）
+    {
+        'id': 170,
+        'chapter_id': 1,
+        'type': 'choice',
+        'title': '选择 4 · 结构化绑定绑了个啥',
+        'sort_order': 4,
+        'question': '循环结束后，`m` 里的 value 是多少？',
+        'prompt': '''```cpp
+std::map<std::string, int> m{{"a", 1}, {"b", 2}};
+
+for (auto [k, v] : m) {
+    v = 99;
+}
+```''',
+        'options': [
+            {'label': 'A', 'text': '全是 99 —— v 就是 value 的引用'},
+            {'label': 'B', 'text': '还是 1 和 2 —— v 是 value 的拷贝'},
+            {'label': 'C', 'text': '1 和 99 —— 只有最后一轮才生效'},
+            {'label': 'D', 'text': '编译错误 —— std::map 的元素不能结构化绑定'},
+        ],
+        'answer': 'B',
+    },
+    {
+        'id': 171,
+        'chapter_id': 1,
+        'type': 'choice',
+        'title': '选择 5 · enum class 的四行代码',
+        'sort_order': 5,
+        'question': '这四行里只有一行编译不过，是哪个标号？',
+        'prompt': '''```cpp
+enum class Color : unsigned char { Red = 1, Green = 2, Blue = 4 };
+
+Color c = Color::Red;
+
+bool          a = (c == Color::Red);             /* ① */
+Color         b = static_cast<Color>(3);         /* ② */
+unsigned char u = static_cast<unsigned char>(c); /* ③ */
+Color         d = Color::Red | Color::Blue;      /* ④ */
+```''',
+        'options': [
+            {'label': 'A', 'text': '① 比较两个 enum class'},
+            {'label': 'B', 'text': '② 从整数造一个 enum class'},
+            {'label': 'C', 'text': '③ 取出它的底层整数值'},
+            {'label': 'D', 'text': '④ 直接按位或'},
+        ],
+        'answer': 'D',
+    },
+    {
+        'id': 172,
+        'chapter_id': 1,
+        'type': 'choice',
+        'title': '选择 7 · 能编译、能运行、结果是错的',
+        'sort_order': 7,
+        'question': '这段程序能编译、能运行。它的输出是？',
+        'prompt': '''```cpp
+struct Base {
+    virtual void draw() const { std::puts("Base"); }
+    virtual ~Base() = default;
+};
+
+struct Derived : Base {
+    void draw() { std::puts("Derived"); }
+};
+
+int main() {
+    Derived d;
+    Base& b = d;
+    b.draw();
+}
+```''',
+        'options': [
+            {'label': 'A', 'text': 'Base —— Derived::draw 少了 const，是另一个函数'},
+            {'label': 'B', 'text': 'Derived —— 虚函数总会调到派生类的版本'},
+            {'label': 'C', 'text': '先 Base 一行、再 Derived 一行'},
+            {'label': 'D', 'text': '编译错误 —— 派生类签名与基类不一致'},
+        ],
+        'answer': 'A',
+    },
+    {
+        'id': 173,
+        'chapter_id': 1,
+        'type': 'choice',
+        'title': '选择 8 · 花括号把重载抢走了',
+        'sort_order': 8,
+        'question': '`p.tag` 的值是？',
+        'prompt': '''```cpp
+struct Point {
+    Point(int x, int y) : x(x), y(y), tag(1) {}
+    Point(std::initializer_list<int>) : x(0), y(0), tag(2) {}
+    int x, y, tag;
+};
+
+Point p{1, 2};
+```''',
+        'options': [
+            {'label': 'A', 'text': '1 —— 走 Point(int, int)'},
+            {'label': 'B', 'text': '2 —— 花括号初始化优先选 initializer_list 构造'},
+            {'label': 'C', 'text': '编译错误 —— 两个构造都匹配，产生歧义'},
+            {'label': 'D', 'text': '不确定 —— 由实现自行选择'},
+        ],
+        'answer': 'B',
+    },
+    {
+        'id': 174,
+        'chapter_id': 1,
+        'type': 'blank',
+        'title': '阅读 1 · 存下来的 initializer_list',
+        'sort_order': 20,
+        'keep_notes': True,
+        'question': '空 1、空 2 填什么，才能让 `Args` 真正**拥有**元素，而不是只记住一块临时数组的地址？',
+        'prompt': r'''// 危险示范：把 initializer_list 当成"容器"存进了成员
+class Args {
+public:
+    Args(std::initializer_list<int> init) : list_(______) {}   /* 空1 */
+    std::size_t size() const { return list_.size(); }
+private:
+    std::______<int> list_;                                    /* 空2 */
+};
+
+Args make() {
+    return Args{1, 2, 3};    // 底层数组的生存期到这一行结束
+}
+
+int main() {
+    Args a = make();
+    std::printf("%zu\n", a.size());   // 旧写法在这里读到的是已销毁的数组
+}''',
+        'answer': [['init'], ['vector']],
+    },
+    {
+        'id': 175,
+        'chapter_id': 1,
+        'type': 'blank',
+        'title': '阅读 2 · 返回类型与只读绑定',
+        'sort_order': 21,
+        'keep_notes': True,
+        'question': '空 1 要让 `front(v) = 99;` 能改到容器里的元素；空 2 要只读遍历且**不拷贝**元素。',
+        'prompt': r'''// 泛型访问器：返回值要"原样保留"表达式的类型
+template <class Container>
+______ front(Container& c) {          /* 空1 */
+    return c[0];
+}
+
+void dump(const std::vector<int>& v) {
+    for (______ x : v) {              /* 空2 */
+        std::printf("%d\n", x);
+    }
+}
+
+int main() {
+    std::vector<int> v{1, 2, 3};
+    front(v) = 99;    // 必须能改到 v[0]
+    dump(v);          // 只读遍历，且不许拷贝元素
+}''',
+        'answer': [
+            ['decltype(auto)', 'auto&', 'auto &'],
+            ['const auto&', 'const auto &', 'const int&', 'const int &'],
+        ],
+    },
+    {
+        'id': 176,
+        'chapter_id': 1,
+        'type': 'short',
+        'title': '短题 5 · enum class 权限位',
+        'sort_order': 28,
+        'prompt': (
+            '用 `enum class` 做一套**类型安全的权限位**（不许退化成裸 `int`）：\n\n'
+            '1. `enum class Perm : unsigned char { None = 0, Read = 1, Write = 2, Exec = 4 };`（已提供）\n'
+            '2. `operator|` / `operator&`：都返回 `Perm`，且必须是 `constexpr`\n'
+            '3. `bool has(Perm set, Perm flag)`：`set` 是否**完全包含** `flag`（也要 `constexpr`）\n'
+            '4. `std::string perm_to_string(Perm p)`：按 `rwx` 顺序输出三位，缺位写 `-`'
+            '（`Read|Exec` → `"r-x"`，`None` → `"---"`）\n\n'
+            '> 考点：`enum class` 不参与隐式整型运算，位运算只能自己重载；返回值坚持 `Perm`，'
+            '调用方就拼不出非法值（比如 `1 | 8`）。\n'
+            '> 隐藏测试里有一行 `static_assert`：`operator|` 与 `has` 少写 `constexpr` 会直接编译失败。\n'
+        ),
+        'starter_easy': r'''#include <string>
+
+// 权限位（已提供，请勿修改）
+enum class Perm : unsigned char { None = 0, Read = 1, Write = 2, Exec = 4 };
+
+// TODO: 位或 —— 返回 Perm，必须 constexpr
+constexpr Perm operator|(Perm a, Perm b) {
+    // 提示：先转成 unsigned char 做位运算，再用 static_cast<Perm> 转回来
+}
+
+// TODO: 位与 —— 返回 Perm，必须 constexpr
+constexpr Perm operator&(Perm a, Perm b) {
+    // 提示：同上
+}
+
+// TODO: set 是否「完全包含」flag
+constexpr bool has(Perm set, Perm flag) {
+    // 提示：(set & flag) == flag
+}
+
+// TODO: 三位权限串：有该位输出字母，没有输出 '-'
+std::string perm_to_string(Perm p) {
+    // 提示：按 r / w / x 的顺序，依次判断 Perm::Read / Write / Exec
+}
+
+// 只实现，不要写 main（隐藏测试会提供）
+''',
+        'starter_medium': r'''#include <string>
+
+// TODO: 定义 enum class Perm : unsigned char { None = 0, Read = 1, Write = 2, Exec = 4 }
+// 并实现（签名必须一致，隐藏测试会直接调用）：
+//   constexpr Perm operator|(Perm a, Perm b);
+//   constexpr Perm operator&(Perm a, Perm b);
+//   constexpr bool has(Perm set, Perm flag);
+//   std::string perm_to_string(Perm p);      // "rwx" 风格，缺位 '-'
+
+// 只实现，不要写 main（隐藏测试会提供）
+''',
+        'starter_hard': r'''#include <string>
+
+// 需求：给权限做一套类型安全的位运算
+//   - enum class Perm，底层类型 unsigned char，取值 None/Read/Write/Exec（1/2/4）
+//   - operator| 与 operator& 都返回 Perm，且能在编译期求值
+//   - has(set, flag) 判断「完全包含」，也能在编译期求值
+//   - perm_to_string 输出三位 rwx 串，缺位写 '-'
+//   - 隐藏测试会：static_assert 编译期求值、检查 has 语义、检查 "rwx"/"r-x"/"---"
+
+// 只实现，不要写 main（隐藏测试会提供）
+''',
+        'test_driver': r'''#include <cstdio>
+#include <string>
+
+int main() {
+    int fail = 0;
+
+    // 用例1：位或后两位都在
+    constexpr Perm rw = Perm::Read | Perm::Write;
+    if (!has(rw, Perm::Read) || !has(rw, Perm::Write)) {
+        std::printf("FAIL: Read|Write 应同时包含 Read 与 Write\n");
+        ++fail;
+    }
+    // 用例2：不含的位必须判 false
+    if (has(Perm::Read, Perm::Write)) {
+        std::printf("FAIL: has(Read, Write) 应为 false\n");
+        ++fail;
+    }
+    // 用例3：None 什么都不含
+    if (has(Perm::None, Perm::Read)) {
+        std::printf("FAIL: None 不该包含任何权限位\n");
+        ++fail;
+    }
+    // 用例4：部分包含不算包含（只有 Read 时不能算含 Read|Exec）
+    if (has(Perm::Read | Perm::Write, Perm::Read | Perm::Exec)) {
+        std::printf("FAIL: 只含 Read 不该被判为包含 Read|Exec\n");
+        ++fail;
+    }
+    // 用例5：编译期求值（少写 constexpr 这一步就过不去）
+    static_assert(has(Perm::Read | Perm::Exec, Perm::Exec), "operator| 与 has 必须是 constexpr");
+
+    // 用例6：位与返回 Perm，而不是退化成整数
+    if ((Perm::Read & Perm::Write) != Perm::None) {
+        std::printf("FAIL: Read & Write 应为 None\n");
+        ++fail;
+    }
+    // 用例7：三位全开
+    if (perm_to_string(Perm::Read | Perm::Write | Perm::Exec) != "rwx") {
+        std::printf("FAIL: 三个权限都打开时应输出 rwx\n");
+        ++fail;
+    }
+    // 用例8：缺位补 '-'
+    if (perm_to_string(Perm::Read | Perm::Exec) != "r-x") {
+        std::printf("FAIL: Read|Exec 应输出 r-x\n");
+        ++fail;
+    }
+    // 用例9：None
+    if (perm_to_string(Perm::None) != "---") {
+        std::printf("FAIL: None 应输出 ---\n");
+        ++fail;
+    }
+
+    if (fail == 0) std::printf("PASS\n");
+    return fail;
+}
+''',
+        'total_cases': 8,
+        'time_limit_ms': 2000,
+    },
+    {
+        'id': 177,
+        'chapter_id': 1,
+        'type': 'short',
+        'title': '短题 6 · 结构化绑定零拷贝遍历',
+        'sort_order': 29,
+        'prompt': (
+            '用**结构化绑定 + 范围 for** 实现两个小函数，并且做到「遍历零拷贝」：\n\n'
+            '1. `int total_qty(const std::vector<Row>& rows)`：所有行 `qty` 之和\n'
+            '2. `bool restock(std::vector<Row>& rows, int id, int delta)`：把指定 `id` 的那行 '
+            '`qty += delta`，找到返回 `true`，找不到返回 `false`\n\n'
+            '`Row` 结构已提供（请勿修改），它带一个 `copies` 计数器。**隐藏测试会在遍历前后对比它**：\n'
+            '- 两个函数遍历时都不许产生任何 `Row` 拷贝，否则直接判失败\n'
+            '- `restock` 还必须能真正改到容器里的元素\n\n'
+            '> 考点：范围 for 的绑定方式决定「拷贝 / 只读引用 / 可写引用」三档语义；'
+            '结构化绑定只是解包语法糖，值类别还是要靠 `&` 决定。\n'
+        ),
+        'starter_easy': r'''#include <vector>
+#include <cstddef>
+
+// 行数据（已提供，请勿修改）——copies 记录拷贝次数，隐藏测试会检查它
+struct Row {
+    static int copies;
+    int id;
+    int qty;
+    Row(int i, int q) : id(i), qty(q) {}
+    Row(const Row& o) : id(o.id), qty(o.qty) { ++copies; }
+    Row& operator=(const Row&) = default;
+};
+
+// TODO: 所有行 qty 之和（遍历时不许拷贝元素）
+int total_qty(const std::vector<Row>& rows) {
+    int sum = 0;
+    for (______ [id, qty] : rows) {     // 提示：只读，用引用绑定
+        sum += qty;
+    }
+    return sum;
+}
+
+// TODO: 给指定 id 的行 qty 加 delta，找到返回 true
+bool restock(std::vector<Row>& rows, int id, int delta) {
+    for (______ [rid, qty] : rows) {    // 提示：要能改到容器里的元素
+        if (rid == id) { qty += delta; return true; }
+    }
+    return false;
+}
+
+// 只实现，不要写 main（隐藏测试会提供）
+''',
+        'starter_medium': r'''#include <vector>
+#include <cstddef>
+
+struct Row {
+    static int copies;
+    int id;
+    int qty;
+    Row(int i, int q) : id(i), qty(q) {}
+    Row(const Row& o) : id(o.id), qty(o.qty) { ++copies; }
+    Row& operator=(const Row&) = default;
+};
+
+// 实现（签名必须一致）：
+//   int  total_qty(const std::vector<Row>& rows);
+//   bool restock(std::vector<Row>& rows, int id, int delta);
+// 要求：两个函数遍历时都零拷贝；restock 要改到容器里的元素。
+
+// 只实现，不要写 main（隐藏测试会提供）
+''',
+        'starter_hard': r'''#include <vector>
+#include <cstddef>
+
+struct Row {
+    static int copies;
+    int id;
+    int qty;
+    Row(int i, int q) : id(i), qty(q) {}
+    Row(const Row& o) : id(o.id), qty(o.qty) { ++copies; }
+    Row& operator=(const Row&) = default;
+};
+
+// 需求：
+//   - 求所有行 qty 之和
+//   - 给指定 id 的行加 delta，找到返回 true
+//   - 遍历零拷贝（测试会数 Row 的拷贝次数）
+//   - 隐藏测试会调用 total_qty / restock 并检查拷贝计数、目标行改动、非目标行不变
+
+// 只实现，不要写 main（隐藏测试会提供）
+''',
+        'test_driver': r'''#include <cstdio>
+#include <vector>
+
+int Row::copies = 0;
+
+int main() {
+    int fail = 0;
+
+    std::vector<Row> rows;
+    rows.reserve(3);
+    rows.emplace_back(1, 2);
+    rows.emplace_back(2, 3);
+    rows.emplace_back(3, 4);
+
+    // 用例1：求和
+    if (total_qty(rows) != 9) {
+        std::printf("FAIL: total_qty 应为 9，实际 %d\n", total_qty(rows));
+        ++fail;
+    }
+    // 用例2：只读遍历零拷贝
+    Row::copies = 0;
+    (void)total_qty(rows);
+    if (Row::copies != 0) {
+        std::printf("FAIL: total_qty 遍历时拷贝了 Row，应零拷贝\n");
+        ++fail;
+    }
+    // 用例3：restock 找到目标
+    if (!restock(rows, 2, 10)) {
+        std::printf("FAIL: restock(2) 应找到并返回 true\n");
+        ++fail;
+    }
+    // 用例4：目标行被改到
+    if (rows[1].qty != 13) {
+        std::printf("FAIL: id=2 的 qty 应变成 13，实际 %d\n", rows[1].qty);
+        ++fail;
+    }
+    // 用例5：非目标行不受影响
+    if (rows[0].qty != 2 || rows[2].qty != 4) {
+        std::printf("FAIL: restock 不应动到其它行\n");
+        ++fail;
+    }
+    // 用例6：可写遍历也零拷贝
+    Row::copies = 0;
+    (void)restock(rows, 1, 5);
+    if (Row::copies != 0) {
+        std::printf("FAIL: restock 遍历时拷贝了 Row，应零拷贝\n");
+        ++fail;
+    }
+    // 用例7：找不到返回 false
+    if (restock(rows, 99, 1)) {
+        std::printf("FAIL: restock(99) 找不到时应返回 false\n");
+        ++fail;
+    }
+
+    if (fail == 0) std::printf("PASS\n");
+    return fail;
+}
+''',
+        'total_cases': 7,
+        'time_limit_ms': 2000,
+    },
+
+    # ================= C1 扩充（id 178-183，2026-10-25）：枚举收尾 + union 从零补 =================
+    # 枚举线补最后一环：171（类型系统不让它当 int）→ 178（switch 漏值靠 -Wswitch 兜）→ 176（自己造位运算）
+    # union 线（全库此前 0 题）三关：
+    #   179（读非活跃成员是 UB，编译器只是"容忍"）→ 180（大小/对齐怎么算）→
+    #   181（非平凡成员 ⇒ 默认构造被删）→ 182（布局算到字节）→ 183（自己写 tagged variant，动手管生死）
+    {
+        'id': 178,
+        'chapter_id': 1,
+        'type': 'choice',
+        'title': '选择 6 · 少写一个分支会怎样',
+        'sort_order': 6,
+        'question': '后来有人往 `Level` 里加了 `Error`，`to_string` 没跟着改。用 `g++ -Wall` 编译，结果是？',
+        'prompt': r'''```cpp
+enum class Level { Debug, Info, Warn, Error };
+
+const char* to_string(Level lv) {
+    switch (lv) {
+        case Level::Debug: return "Debug";
+        case Level::Info:  return "Info";
+        case Level::Warn:  return "Warn";
+    }
+    return "Unknown";
+}
+```''',
+        'options': [
+            {'label': 'A', 'text': '编译报错：enum class 的 switch 必须覆盖全部枚举值'},
+            {'label': 'B', 'text': '编译通过，-Wswitch 给出「枚举值 Error 未处理」的警告'},
+            {'label': 'C', 'text': '编译通过，静默返回 "Unknown"，没有任何提示'},
+            {'label': 'D', 'text': '编译报错：switch 缺少 default 分支'},
+        ],
+        'answer': 'B',
+    },
+    {
+        'id': 179,
+        'chapter_id': 1,
+        'type': 'choice',
+        'title': '选择 9 · 换个身份读同一块内存',
+        'sort_order': 9,
+        'question': '`x.f = 1.0f;` 之后读 `x.u`，C++ 标准对这个结果是怎么规定的？',
+        'prompt': r'''```cpp
+union U {
+    float    f;
+    unsigned u;
+};
+
+U x;
+x.f = 1.0f;
+
+std::printf("%08x\n", x.u);   // 换一个成员，读同一块内存
+```''',
+        'options': [
+            {'label': 'A', 'text': '打印 3f800000 —— 标准保证就是这样'},
+            {'label': 'B', 'text': '未定义行为 —— 同一时刻只有一个成员活着，读另一个不算合法'},
+            {'label': 'C', 'text': '编译错误 —— union 的成员之间不能跨类型访问'},
+            {'label': 'D', 'text': '实现定义 —— 标准要求必须等于 A，只是写法不推荐'},
+        ],
+        'answer': 'B',
+    },
+    {
+        'id': 180,
+        'chapter_id': 1,
+        'type': 'choice',
+        'title': '选择 10 · 一个 union 有多大',
+        'sort_order': 10,
+        'question': '按 x86-64 常见 ABI（`double` 对齐 8 字节），`sizeof(U)` 与 `sizeof(P)` 分别是？',
+        'prompt': r'''```cpp
+union U {
+    char   a[5];
+    int    b;
+    double c;
+};
+
+struct P {
+    char tag;
+    U    body;
+};
+```''',
+        'options': [
+            {'label': 'A', 'text': '5 和 6 —— union 取最大成员，结构体把成员直接接上'},
+            {'label': 'B', 'text': '8 和 9 —— union 按最大对齐补齐，结构体不补'},
+            {'label': 'C', 'text': '8 和 16 —— 两者都按各自的最大对齐取整'},
+            {'label': 'D', 'text': '17 和 18 —— union 也要把所有成员都占住'},
+        ],
+        'answer': 'C',
+    },
+    {
+        'id': 181,
+        'chapter_id': 1,
+        'type': 'choice',
+        'title': '选择 11 · Msg 能不能直接声明',
+        'sort_order': 11,
+        'question': '`Msg m;` 这一行会怎样？',
+        'prompt': r'''```cpp
+struct Msg {
+    int kind;
+    union {
+        int         num;
+        std::string text;
+    };
+};
+```''',
+        'options': [
+            {'label': 'A', 'text': '编译通过，num 与 text 都处于未初始化状态'},
+            {'label': 'B', 'text': '编译通过，text 被默认构造成空串'},
+            {'label': 'C', 'text': '编译报错 —— 匿名 union 里有非平凡成员，Msg 的默认构造函数被删除了'},
+            {'label': 'D', 'text': '编译通过，但 text 从未构造，用它就是未定义行为'},
+        ],
+        'answer': 'C',
+    },
+    {
+        'id': 182,
+        'chapter_id': 1,
+        'type': 'blank',
+        'title': '阅读 3 · 头结构的真实大小',
+        'sort_order': 22,
+        'keep_notes': True,
+        'question': '空 1 填 `sizeof(Body)`，空 2 填 `body` 在 `Packet` 里的字节偏移。两个空都只填**十进制数字**（按 x86-64 常见 ABI）。',
+        'prompt': r'''#include <cstddef>
+#include <cstdint>
+
+union Body {
+    struct { uint32_t seq; uint16_t len; } hdr;
+    uint8_t  raw[8];
+};
+
+struct Packet {
+    uint8_t kind;
+    Body    body;
+};
+
+static_assert(sizeof(Body)           == ______, "Body 多大？");      /* 空1 */
+static_assert(offsetof(Packet, body) == ______, "body 从哪开始？");  /* 空2 */''',
+        'answer': [['8'], ['4']],
+    },
+    {
+        'id': 183,
+        'chapter_id': 1,
+        'type': 'short',
+        'title': '短题 7 · 亲手管一个 union',
+        'sort_order': 30,
+        'prompt': (
+            '用 `enum class` + `union` 实现一个**带标签的联合体**（tagged union），把三种值塞进同一块内存：\n\n'
+            '1. `enum class Kind { Int, Real, Obj };`\n'
+            '2. `class Value` 的四个构造 + 析构：\n'
+            '   - `Value()` → `Kind::Int`，整数 0\n'
+            '   - `Value(int)` → `Kind::Int`\n'
+            '   - `Value(double)` → `Kind::Real`\n'
+            '   - `Value(const Tracked&)` → `Kind::Obj`，**必须在 union 成员上 placement new**\n'
+            '   - `~Value()` → **只析构活跃的那个成员**（只有 `Kind::Obj` 才去析构 `Tracked`）\n'
+            '3. **显式禁止拷贝**（`= delete`）：union 里有非平凡成员时，编译器本来就会删掉隐式拷贝，'
+            '写出来是为了让意图明确、报错落在改动点\n'
+            '4. 四个访问器：`kind()` / `as_int()` / `as_real()` / `as_tracked()`，类型不对时分别返回 '
+            '`0` / `0.0` / `nullptr`，**不许 reinterpret**\n\n'
+            '`Tracked` 已提供（请勿修改），它带一个**存活计数**：隐藏测试会在构造/析构前后对比 '
+            '`Tracked::alive()` —— 漏写析构、或者不管 `kind` 见谁都析构，都会当场露出来。\n\n'
+            '> 考点：union 只负责「放」，不负责「造」和「销毁」。活跃成员靠 placement new 出生，'
+            '靠显式调用析构函数死亡 —— 这一套正是 `std::variant` 内部干的事。\n'
+        ),
+        'starter_easy': r'''#include <cstddef>
+#include <new>
+
+// 带存活计数的被管理类型（已提供，请勿修改）
+struct Tracked {
+    int v;
+    explicit Tracked(int x) : v(x) { ++alive(); }
+    Tracked(const Tracked& o) : v(o.v) { ++alive(); }
+    ~Tracked() { --alive(); }
+    static int& alive() { static int n = 0; return n; }
+};
+
+enum class Kind { Int, Real, Obj };
+
+class Value {
+public:
+    Value() : kind_(Kind::Int) { i_ = 0; }
+    explicit Value(int v) : kind_(Kind::Int) { i_ = v; }
+    explicit Value(double v) : kind_(Kind::Real) { d_ = v; }
+
+    // TODO: 在 t_ 上 placement new 一份 Tracked 副本
+    explicit Value(const Tracked& t) : kind_(Kind::Obj) {
+        // 提示：new (&t_) Tracked(t);
+    }
+
+    // TODO: 只析构活跃成员
+    ~Value() {
+        // 提示：if (kind_ == Kind::Obj) t_.~Tracked();
+    }
+
+    Value(const Value&) = delete;
+    Value& operator=(const Value&) = delete;
+
+    Kind   kind() const    { return kind_; }
+    int    as_int() const  { return kind_ == Kind::Int  ? i_ : 0; }
+    double as_real() const { return kind_ == Kind::Real ? d_ : 0.0; }
+
+    // TODO: 不是 Obj 时返回 nullptr
+    const Tracked* as_tracked() const { return nullptr; }
+
+private:
+    Kind kind_;
+    union { int i_; double d_; Tracked t_; };
+};
+
+// 只实现，不要写 main（隐藏测试会提供）
+''',
+        'starter_medium': r'''#include <cstddef>
+#include <new>
+
+// 带存活计数的被管理类型（已提供，请勿修改）
+struct Tracked {
+    int v;
+    explicit Tracked(int x) : v(x) { ++alive(); }
+    Tracked(const Tracked& o) : v(o.v) { ++alive(); }
+    ~Tracked() { --alive(); }
+    static int& alive() { static int n = 0; return n; }
+};
+
+// 实现（签名必须一致，隐藏测试会直接调用）：
+//   enum class Kind { Int, Real, Obj };
+//   class Value {
+//   public:
+//       Value();                          // Kind::Int，整数 0
+//       explicit Value(int v);            // Kind::Int
+//       explicit Value(double v);         // Kind::Real
+//       explicit Value(const Tracked& t); // Kind::Obj，placement new 构造
+//       ~Value();                         // 只析构活跃成员
+//       Value(const Value&) = delete;
+//       Value& operator=(const Value&) = delete;
+//       Kind kind() const;
+//       int  as_int() const;                  // 非 Int 返回 0
+//       double as_real() const;               // 非 Real 返回 0.0
+//       const Tracked* as_tracked() const;    // 非 Obj 返回 nullptr
+//   private:
+//       Kind kind_;
+//       union { int i_; double d_; Tracked t_; };
+//   };
+
+// 只实现，不要写 main（隐藏测试会提供）
+''',
+        'starter_hard': r'''#include <cstddef>
+#include <new>
+
+// 带存活计数的被管理类型（已提供，请勿修改）
+struct Tracked {
+    int v;
+    explicit Tracked(int x) : v(x) { ++alive(); }
+    Tracked(const Tracked& o) : v(o.v) { ++alive(); }
+    ~Tracked() { --alive(); }
+    static int& alive() { static int n = 0; return n; }
+};
+
+// 需求：自己实现一个带标签的联合体（tagged union）
+//   - enum class Kind { Int, Real, Obj }，三种值共用一块内存
+//   - 构造：Value() / Value(int) / Value(double) / Value(const Tracked&)
+//   - 析构：只析构活跃成员，绝不许对非 Obj 的值调 Tracked 的析构
+//   - 禁止拷贝（拷贝后必然双重销毁）
+//   - 访问器：kind() / as_int() / as_real() / as_tracked()，类型不符返回 0 / 0.0 / nullptr
+//   - 隐藏测试会用 Tracked::alive() 检查构造与析构是否配平
+
+// 只实现，不要写 main（隐藏测试会提供）
+''',
+        'test_driver': r'''#include <cstdio>
+
+int main() {
+    int fail = 0;
+    Tracked::alive() = 0;
+
+    // 用例1：Int 的 kind
+    {
+        Value v(42);
+        if (v.kind() != Kind::Int) {
+            std::printf("FAIL: Value(42).kind() 应为 Int\n");
+            ++fail;
+        }
+    }
+    // 用例2：Int 的值
+    {
+        Value v(42);
+        if (v.as_int() != 42) {
+            std::printf("FAIL: Value(42).as_int() 应为 42\n");
+            ++fail;
+        }
+    }
+    // 用例3：Real 的 kind 与值
+    {
+        Value v(3.5);
+        if (v.kind() != Kind::Real || v.as_real() != 3.5) {
+            std::printf("FAIL: Value(3.5) 应为 Real / 3.5\n");
+            ++fail;
+        }
+    }
+    // 用例4：Int 值的 as_tracked 必须给 nullptr
+    {
+        Value v(7);
+        if (v.as_tracked() != nullptr) {
+            std::printf("FAIL: Int 值的 as_tracked() 应返回 nullptr\n");
+            ++fail;
+        }
+    }
+    // 用例5：装一个 Obj 后 alive 恰为 1（多了说明没配平临时量或重复构造）
+    {
+        Value v(Tracked(9));
+        if (Tracked::alive() != 1) {
+            std::printf("FAIL: 装一个 Obj 后 alive 应为 1，实际 %d\n", Tracked::alive());
+            ++fail;
+        }
+    }
+    // 用例6：Obj 取值正确
+    {
+        Value v(Tracked(9));
+        const Tracked* p = v.as_tracked();
+        if (p == nullptr || p->v != 9) {
+            std::printf("FAIL: as_tracked() 应指向值为 9 的对象\n");
+            ++fail;
+        }
+    }
+    // 用例7：Obj 值的 as_int 不能瞎读内存
+    {
+        Value v(Tracked(9));
+        if (v.as_int() != 0) {
+            std::printf("FAIL: Obj 值的 as_int() 应返回 0\n");
+            ++fail;
+        }
+    }
+    // 用例8：离开作用域后 alive 归零（漏写析构就挂在这里）
+    if (Tracked::alive() != 0) {
+        std::printf("FAIL: Obj 析构后 alive 应回到 0，实际 %d\n", Tracked::alive());
+        ++fail;
+    }
+    // 用例9：混合类型混着析构，alive 仍归零（不判 kind 就析构会在这里露出来）
+    {
+        Value a(1);
+        Value b(2.5);
+        Value c(Tracked(3));
+        Value d(4);
+    }
+    if (Tracked::alive() != 0) {
+        std::printf("FAIL: 混合析构后 alive 应回到 0，实际 %d\n", Tracked::alive());
+        ++fail;
+    }
+    // 用例10：默认构造必须是 Int / 0
+    {
+        Value v;
+        if (v.kind() != Kind::Int || v.as_int() != 0) {
+            std::printf("FAIL: 默认构造应为 Int / 0\n");
+            ++fail;
+        }
+    }
+    // 用例11：Obj 值的 as_real 也不能瞎读内存
+    {
+        Value v(Tracked(9));
+        if (v.as_real() != 0.0) {
+            std::printf("FAIL: Obj 值的 as_real() 应返回 0.0\n");
+            ++fail;
+        }
+    }
+
+    if (fail == 0) std::printf("PASS\n");
+    return fail;
+}
+''',
+        'total_cases': 11,
+        'time_limit_ms': 2000,
+    },
+
+    # ================= C1 追加：括号 vs 花括号 / 属性 / inline 变量 / 别名模板 / explicit =================
+    {
+        'id': 184,
+        'chapter_id': 1,
+        'type': 'choice',
+        'title': '选择 12 · 括号里是几个，花括号里是什么',
+        'sort_order': 12,
+        'question': '`a` 与 `b` 分别是什么？',
+        'prompt': r'''```cpp
+std::vector<int> a(3);
+std::vector<int> b{3};
+```''',
+        'options': [
+            {'label': 'A', 'text': 'a 有 3 个元素、全是 0；b 只有 1 个元素，值为 3'},
+            {'label': 'B', 'text': 'a 只有 1 个元素，值为 3；b 有 3 个元素、全是 0'},
+            {'label': 'C', 'text': '两者都是 3 个元素、值全是 0'},
+            {'label': 'D', 'text': '两者都是 1 个元素、值都是 3'},
+        ],
+        'answer': 'A',
+    },
+    {
+        'id': 185,
+        'chapter_id': 1,
+        'type': 'choice',
+        'title': '选择 13 · 哪条属性写了等于没写',
+        'sort_order': 13,
+        'question': '四条属性里有一条**加了也没有任何效果**，编译器会直接给出「这条属性被忽略」的警告。是哪一条？',
+        'prompt': r'''```cpp
+[[nodiscard]] int  open_db();                          /* ① */
+[[nodiscard]] void close_db();                         /* ② */
+void log(int lv, [[maybe_unused]] const char* tag);    /* ③ */
+
+switch (code) {
+case 0:
+    step1();
+    [[fallthrough]];                                   /* ④ */
+case 1:
+    step2();
+    break;
+}
+```''',
+        'options': [
+            {'label': 'A', 'text': '①'},
+            {'label': 'B', 'text': '②'},
+            {'label': 'C', 'text': '③'},
+            {'label': 'D', 'text': '④'},
+        ],
+        'answer': 'B',
+    },
+    {
+        'id': 186,
+        'chapter_id': 1,
+        'type': 'choice',
+        'title': '选择 14 · 头文件里的计数器有几份',
+        'sort_order': 14,
+        'keep_notes': True,
+        'question': '`main` 里连调两次之后，`report()` 打印出来的两个值是什么？',
+        'prompt': r'''```cpp
+// counter.h —— a.cpp 与 b.cpp 各自 #include 一次
+static int g_local  = 0;
+inline int g_shared = 0;
+
+// a.cpp
+void hit_a() { ++g_local; ++g_shared; }
+void report() { std::printf("%d %d\n", g_local, g_shared); }
+
+// b.cpp
+void hit_b() { ++g_local; ++g_shared; }
+
+// main.cpp
+int main() {
+    hit_a();
+    hit_b();
+    report();
+}
+```''',
+        'options': [
+            {'label': 'A', 'text': '输出 1 2'},
+            {'label': 'B', 'text': '输出 2 2'},
+            {'label': 'C', 'text': '输出 1 1'},
+            {'label': 'D', 'text': '链接错误：g_local 与 g_shared 重复定义'},
+        ],
+        'answer': 'A',
+    },
+    {
+        'id': 187,
+        'chapter_id': 1,
+        'type': 'choice',
+        'title': '选择 15 · typedef 干不了的那件事',
+        'sort_order': 15,
+        'question': '要让 `Vec<int> v{1, 2, 3};` 直接编译通过，下面哪种写法可行？',
+        'prompt': r'''```cpp
+#include <vector>
+
+// 目标：让下面这句能编译通过
+Vec<int> v{1, 2, 3};
+```''',
+        'options': [
+            {'label': 'A', 'text': 'template <class T> typedef std::vector<T> Vec;'},
+            {'label': 'B', 'text': 'template <class T> using Vec = std::vector<T>;'},
+            {'label': 'C', 'text': 'using Vec = std::vector<T>;'},
+            {'label': 'D', 'text': 'template <class T> struct Vec { typedef std::vector<T> type; };'},
+        ],
+        'answer': 'B',
+    },
+    {
+        'id': 188,
+        'chapter_id': 1,
+        'type': 'choice',
+        'title': '选择 16 · explicit 拦住了哪几行',
+        'sort_order': 16,
+        'question': '哪几行编译不过？',
+        'prompt': r'''```cpp
+class Widget {
+public:
+    explicit Widget(int id);
+};
+
+void send(Widget w);
+
+Widget a(42);   /* ① */
+Widget b = 42;  /* ② */
+Widget c{42};   /* ③ */
+send(42);       /* ④ */
+```''',
+        'options': [
+            {'label': 'A', 'text': '只有 ②'},
+            {'label': 'B', 'text': '② 和 ④'},
+            {'label': 'C', 'text': '①、②、④'},
+            {'label': 'D', 'text': '②、③、④'},
+        ],
+        'answer': 'B',
+    },
+    {
+        'id': 189,
+        'chapter_id': 1,
+        'type': 'blank',
+        'title': '阅读 4 · 一个计数器还是两个',
+        'sort_order': 23,
+        'keep_notes': True,
+        'question': '空 1 填一个关键字，让 `hit_a(); hit_b();` 之后 `g_hits` 等于 **2**；'
+                    '空 2 填：如果把空 1 换成 `static`，整个程序里一共有几个 `g_hits` 对象（填阿拉伯数字）。',
+        'prompt': r'''// counter.h —— a.cpp 与 b.cpp 各自 #include 一次
+______ int g_hits = 0;      /* 空1 */
+
+// a.cpp
+void hit_a() { ++g_hits; }
+
+// b.cpp
+void hit_b() { ++g_hits; }
+
+// 若把空1 处写成 static int g_hits = 0;
+// 整个程序里共有 ______ 个 g_hits 对象   /* 空2 */''',
+        'answer': [['inline'], ['2', '两']],
+    },
+    {
+        'id': 190,
+        'chapter_id': 1,
+        'type': 'short',
+        'title': '短题 8 · 同一个类，两种构造',
+        'sort_order': 31,
+        'prompt': (
+            '实现一个小容器 `IntVec`，让它**同时支持「按个数」和「按内容」构造**：\n\n'
+            '1. `IntVec()` —— 空容器\n'
+            '2. `explicit IntVec(std::size_t n)` —— `n` 个 `0`\n'
+            '3. `IntVec(std::size_t n, int value)` —— `n` 个 `value`\n'
+            '4. `IntVec(std::initializer_list<int> init)` —— 按列表内容，顺序不变\n'
+            '5. `std::size_t size() const` 与 `operator[]`（`const` 与非 `const` 两版）\n'
+            '6. 成员自己设计（内部直接用 `std::vector<int>` 也可以）\n\n'
+            '隐藏测试会**同时用括号和花括号**构造同一个类，并用 `std::is_convertible` 检查第 2 条必须是 `explicit`。\n\n'
+            '> 考点：类里一旦有了 `initializer_list` 构造函数，`{}` 就**优先**走它 —— `(n)` 与 `{n}` '
+            '从此含义不同，这正是 `std::vector<int> v(3)` ≠ `v{3}` 的根源。\n'
+        ),
+        'starter_easy': r'''#include <cstddef>
+#include <initializer_list>
+#include <vector>
+
+class IntVec {
+public:
+    IntVec() = default;
+
+    // TODO: n 个 0（这一条记得加 explicit）
+    IntVec(std::size_t n) {
+    }
+
+    // TODO: n 个 value
+    IntVec(std::size_t n, int value) {
+    }
+
+    // TODO: 按列表内容，顺序不变
+    IntVec(std::initializer_list<int> init) {
+    }
+
+    std::size_t size() const { return data_.size(); }
+    int& operator[](std::size_t i) { return data_[i]; }
+    const int& operator[](std::size_t i) const { return data_[i]; }
+
+private:
+    std::vector<int> data_;
+};
+
+// 只实现，不要写 main（隐藏测试会提供）
+''',
+        'starter_medium': r'''#include <cstddef>
+#include <initializer_list>
+#include <vector>
+
+// 实现（签名必须一致，隐藏测试会直接调用）：
+//   class IntVec {
+//   public:
+//       IntVec();                                   // 空容器
+//       explicit IntVec(std::size_t n);             // n 个 0
+//       IntVec(std::size_t n, int value);           // n 个 value
+//       IntVec(std::initializer_list<int> init);    // 按列表内容
+//       std::size_t size() const;
+//       int&       operator[](std::size_t i);
+//       const int& operator[](std::size_t i) const;
+//   private:
+//       std::vector<int> data_;                     // 存储方式自己定
+//   };
+
+// 只实现，不要写 main（隐藏测试会提供）
+''',
+        'starter_hard': r'''// 需求：实现一个小容器 IntVec
+//   - IntVec()                                  空容器
+//   - explicit IntVec(std::size_t n)            n 个 0
+//   - IntVec(std::size_t n, int value)          n 个 value
+//   - IntVec(std::initializer_list<int> init)   按列表内容，顺序不变
+//   - size() / operator[]（const 与非 const 两版）
+//   - 隐藏测试用括号与花括号两种写法构造，并用 is_convertible 检查 explicit
+//   - 存储方式自己定（std::vector<int> 也允许）
+
+// 只实现，不要写 main（隐藏测试会提供）
+''',
+        'test_driver': r'''#include <cstdio>
+#include <type_traits>
+
+int main() {
+    int fail = 0;
+
+    // 用例1：(size_t) 构造必须是 explicit，不能 int -> IntVec 隐式转换
+    if constexpr (std::is_convertible<int, IntVec>::value) {
+        std::printf("FAIL: IntVec(std::size_t) 必须声明为 explicit\n");
+        ++fail;
+    }
+    // 用例2：括号 + 一个数字 = n 个 0
+    {
+        IntVec a(3);
+        if (a.size() != 3 || a[0] != 0 || a[2] != 0) {
+            std::printf("FAIL: IntVec(3) 应为 3 个 0，实际 size=%zu\n", a.size());
+            ++fail;
+        }
+    }
+    // 用例3：花括号 + 一个数字 = 一个元素
+    {
+        IntVec b{3};
+        if (b.size() != 1 || b[0] != 3) {
+            std::printf("FAIL: IntVec{3} 应为 1 个元素 3，实际 size=%zu\n", b.size());
+            ++fail;
+        }
+    }
+    // 用例4：括号 + 两个数字 = n 个 value
+    {
+        IntVec c(3, 7);
+        if (c.size() != 3 || c[0] != 7 || c[2] != 7) {
+            std::printf("FAIL: IntVec(3, 7) 应为 3 个 7，实际 size=%zu\n", c.size());
+            ++fail;
+        }
+    }
+    // 用例5：花括号 + 两个数字 = 两个元素
+    {
+        IntVec d{3, 7};
+        if (d.size() != 2 || d[0] != 3 || d[1] != 7) {
+            std::printf("FAIL: IntVec{3, 7} 应为 2 个元素 3 与 7，实际 size=%zu\n", d.size());
+            ++fail;
+        }
+    }
+    // 用例6：空花括号 = 空容器
+    {
+        IntVec e{};
+        if (e.size() != 0) {
+            std::printf("FAIL: IntVec{} 的 size() 应为 0\n");
+            ++fail;
+        }
+    }
+    // 用例7：列表内容按顺序装入
+    {
+        IntVec f{1, 2, 3};
+        if (f.size() != 3 || f[0] != 1 || f[1] != 2 || f[2] != 3) {
+            std::printf("FAIL: IntVec{1,2,3} 的内容或顺序不对\n");
+            ++fail;
+        }
+    }
+
+    if (fail == 0) std::printf("PASS\n");
+    return fail;
+}
+''',
+        'total_cases': 7,
+        'time_limit_ms': 2000,
+    },
+
+    # ================= C2 扩充（id 191-193，2026-10-25）：noexcept 的真实后果 =================
+    {
+        'id': 191,
+        'chapter_id': 2,
+        'type': 'choice',
+        'title': '选择 4 · 扩容时为什么走的是拷贝',
+        'sort_order': 4,
+        'prompt': '''```cpp
+struct Payload {
+    static int copies, moves;
+    std::string name;
+    Payload(const Payload& o) : name(o.name) { ++copies; }
+    Payload(Payload&& o) : name(std::move(o.name)) { ++moves; }
+};
+
+std::vector<Payload> v;
+for (int i = 0; i < 9; ++i) v.emplace_back();
+
+std::printf("copies=%d moves=%d", Payload::copies, Payload::moves);
+/* 实测输出：copies=15 moves=0 */
+```''',
+        'question': '移动构造明明写得没问题，为什么一扩容 `moves` 一次都没涨？',
+        'options': [
+            {'label': 'A', 'text': 'emplace_back 只能转发构造参数，容器迁移元素时只认拷贝构造'},
+            {'label': 'B', 'text': '移动构造没有声明 noexcept，vector 为了保住强异常安全而退回拷贝'},
+            {'label': 'C', 'text': 'vector 的元素必须连续存放，迁移时只能逐字节复制'},
+            {'label': 'D', 'text': '没开 -O2，移动构造被编译器优化掉了'},
+        ],
+        'answer': 'B',
+    },
+    {
+        'id': 192,
+        'chapter_id': 2,
+        'type': 'blank',
+        'title': '阅读 1 · 两个计数器分别涨到几',
+        'sort_order': 8,
+        'question': 'gcc 的 `vector` 按 2 倍扩容（1→2→4→8→16），9 次 `emplace_back` 累计迁移 15 个元素。'
+                    '两空都填阿拉伯数字。',
+        'prompt': '''#include <string>
+#include <vector>
+#include <utility>
+
+struct Payload {
+    static int copies;
+    static int moves;
+    std::string name;
+
+    Payload(const Payload& o) : name(o.name) { ++copies; }
+    Payload(Payload&& o) : name(std::move(o.name)) { ++moves; }
+    Payload() = default;
+};
+
+std::vector<Payload> v;
+for (int i = 0; i < 9; ++i) v.emplace_back();
+
+/* 执行完上面的循环后：copies = ______ ，moves = ______ */''',
+        'answer': [['15'], ['0']],
+        'keep_notes': 1,
+    },
+    {
+        'id': 193,
+        'chapter_id': 2,
+        'type': 'short',
+        'title': '短题 5 · 让扩容易主',
+        'sort_order': 13,
+        'prompt': (
+            '下面的 `Payload` 已经能移动，但把 9 个元素塞进 `vector` 时，扩容阶段全是拷贝'
+            '（实测 `copies=15 moves=0`）。\n\n'
+            '1. 保留两个静态计数器 `copies` / `moves`，分别统计拷贝构造、移动构造的调用次数\n'
+            '2. `vector` 扩容时必须走移动构造，`copies` 全程保持 **0**\n'
+            '3. `Payload` 仍然必须**可拷贝**（不许用 `=delete` 绕过去）\n'
+            '4. 迁移之后每个元素的内容都不能丢\n\n'
+            '> 考点：`noexcept` 不是「写给别人看的标注」，它直接决定标准库敢不敢用你的移动构造。\n'
+            '> 强异常安全保证要求「迁移到一半抛异常时容器还是原样」，所以标准库只敢在移动构造'
+            '**承诺不抛**时才用它。\n'
+        ),
+        'starter_easy': r'''#include <string>
+#include <utility>
+
+// 只差一个说明符 —— 让 vector 扩容时敢用这个移动构造
+struct Payload {
+    static int copies;
+    static int moves;
+
+    std::string name;
+
+    explicit Payload(std::string n) : name(std::move(n)) {}
+
+    Payload(const Payload& o) : name(o.name) { ++copies; }
+
+    // TODO: 这一行缺了点东西，导致扩容时 vector 宁愿拷贝也不用它
+    Payload(Payload&& o) /* TODO */ : name(std::move(o.name)) { ++moves; }
+};
+
+int Payload::copies = 0;
+int Payload::moves  = 0;
+
+// 只实现，不要写 main（隐藏测试会提供）
+''',
+        'starter_medium': r'''#include <string>
+
+// TODO: 实现 Payload，接口如下：
+//   static int copies;                  —— 拷贝构造被调用的次数
+//   static int moves;                   —— 移动构造被调用的次数
+//   std::string name;                   —— 元素内容
+//   explicit Payload(std::string n)      —— 从字符串构造
+//   Payload(const Payload&)              —— 递增 copies
+//   Payload(Payload&&)                   —— 递增 moves
+// 要求：往 std::vector 里塞 9 个元素，反复扩容期间 copies 必须保持 0
+// 注意：不许用 =delete 删掉拷贝构造，这个类型仍然必须可拷贝
+
+// 只实现，不要写 main（隐藏测试会提供）
+''',
+        'starter_hard': r'''// 需求：实现 Payload 类型
+//   - 持有一个 std::string 作为内容
+//   - 两个静态计数器 copies / moves，分别统计拷贝构造、移动构造的调用次数
+//   - 必须可拷贝（不许 =delete）
+//   - 塞进 std::vector 后反复扩容时，扩容阶段不得发生任何拷贝，全部走移动
+//   - 迁移完成后每个元素的内容都不能丢
+// 隐藏测试会验证：is_nothrow_move_constructible / is_copy_constructible /
+//   9 次 emplace_back 后 copies == 0 且 moves >= 15 / 内容正确
+
+// 只实现，不要写 main（隐藏测试会提供）
+''',
+        'test_driver': r'''#include <cstdio>
+#include <string>
+#include <type_traits>
+#include <utility>
+#include <vector>
+
+int main() {
+    int fail = 0;
+
+    // 用例1：移动构造必须被标准库认定为「不抛」
+    if (!std::is_nothrow_move_constructible<Payload>::value) {
+        std::printf("FAIL: 移动构造没有被 is_nothrow_move_constructible 认可\n");
+        ++fail;
+    }
+    // 用例2：不能靠删掉拷贝构造来绕开问题
+    if (!std::is_copy_constructible<Payload>::value) {
+        std::printf("FAIL: Payload 仍然必须可拷贝（不许 =delete 拷贝构造）\n");
+        ++fail;
+    }
+
+    Payload::copies = 0;
+    Payload::moves  = 0;
+    {
+        std::vector<Payload> v;
+        for (int i = 0; i < 9; ++i) v.emplace_back(std::to_string(i));
+
+        // 用例3：扩容期间不应发生任何拷贝
+        if (Payload::copies != 0) {
+            std::printf("FAIL: 扩容期间发生了 %d 次拷贝\n", Payload::copies);
+            ++fail;
+        }
+        // 用例4：扩容必须真的走移动
+        if (Payload::moves < 15) {
+            std::printf("FAIL: 扩容期间的移动次数只有 %d 次，期望至少 15 次\n", Payload::moves);
+            ++fail;
+        }
+        // 用例5：移动之后元素内容不能丢
+        for (int i = 0; i < 9; ++i) {
+            if (v[static_cast<std::size_t>(i)].name != std::to_string(i)) {
+                std::printf("FAIL: 第 %d 个元素的内容在迁移后丢失\n", i);
+                ++fail;
+                break;
+            }
+        }
+    }
+
+    if (fail == 0) std::printf("PASS\n");
+    return fail;
+}
+''',
+        'total_cases': 5,
+        'time_limit_ms': 2000,
+    },
+
+    # ================= C6 扩充（id 194-196，2026-10-25）：空终止 + 求值时机 =================
+    {
+        'id': 194,
+        'chapter_id': 6,
+        'type': 'choice',
+        'title': '选择 4 · 交给 C 接口时哪行安全',
+        'sort_order': 4,
+        'prompt': '''```cpp
+std::string s = "key=value&flag=1";
+std::string_view sv(s.data() + 4, 5);   /* 逻辑上就是 "value" */
+```''',
+        'question': '上面的 `sv` 只有 5 个字符。下面哪一行能安全地只处理这 5 个字符？',
+        'options': [
+            {'label': 'A', 'text': 'printf("%s", sv.data())'},
+            {'label': 'B', 'text': 'printf("%.*s", (int)sv.size(), sv.data())'},
+            {'label': 'C', 'text': 'printf("%s", sv)'},
+            {'label': 'D', 'text': 'strlen(sv.data()) 求长度'},
+        ],
+        'answer': 'B',
+    },
+    {
+        'id': 195,
+        'chapter_id': 6,
+        'type': 'blank',
+        'title': '阅读 1 · 默认值到底算了几次',
+        'sort_order': 8,
+        'question': '两空都填阿拉伯数字：`g_calls` 最终是几，`r` 最终是几。',
+        'prompt': '''int g_calls = 0;
+int fallback() { ++g_calls; return 99; }
+
+std::optional<int> opt = 42;              /* 真的有值 */
+int r = opt.value_or(fallback());
+
+/* 执行完这两行之后：g_calls = ______ ，r = ______ */''',
+        'answer': [['1'], ['42']],
+        'keep_notes': 1,
+    },
+    {
+        'id': 196,
+        'chapter_id': 6,
+        'type': 'short',
+        'title': '短题 5 · 零拷贝分词器',
+        'sort_order': 13,
+        'prompt': (
+            '用 `std::string_view` 实现一个**零拷贝**分词函数：\n\n'
+            '```cpp\nstd::vector<std::string_view> split(std::string_view s, char sep);\n```\n\n'
+            '1. 按分隔符切分，**不复制任何字符**（每一段都直接指回 `s` 的内存）\n'
+            '2. 连续分隔符产生**空段**：`"a,,b"` → `{"a", "", "b"}`（3 段）\n'
+            '3. 首尾分隔符也产生空段：`",a,"` → `{"", "a", ""}`（3 段）\n'
+            '4. 空串 `""` → 1 段空串（不是 0 段）\n'
+            '5. 段数至少是 `分隔符个数 + 1`\n\n'
+            '> 考点：`string_view` 只是「指针 + 长度」，切片是纯算术——`data()` 前移、`size()` 缩小，'
+            '一个字符都不搬。\n'
+        ),
+        'starter_easy': r'''#include <cstddef>
+#include <string_view>
+#include <vector>
+
+// TODO: 补完 split 的函数体（骨架与循环结构已给）
+std::vector<std::string_view> split(std::string_view s, char sep) {
+    std::vector<std::string_view> out;
+    std::size_t start = 0;
+
+    for (std::size_t i = 0; i < s.size(); ++i) {
+        if (s[i] == sep) {
+            // TODO: 把 [start, i) 这一段塞进 out，然后 start = i + 1
+        }
+    }
+    // TODO: 别忘了最后一段（从 start 到结尾）
+    return out;
+}
+
+// 只实现，不要写 main（隐藏测试会提供）
+''',
+        'starter_medium': r'''#include <cstddef>
+#include <string_view>
+#include <vector>
+
+// TODO: 实现 split，接口如下：
+//   std::vector<std::string_view> split(std::string_view s, char sep)
+//   —— 按 sep 切分，返回的每一段都直接指向 s 的内存（零拷贝）
+//   —— 连续分隔符保留空段："a,,b" -> {"a","","b"}
+//   —— 首尾分隔符也保留空段：",a," -> {"","a",""}
+//   —— 空串 -> 1 段空串
+// 提示：s.substr(pos, len) 只做指针算术，不复制字符
+
+// 只实现，不要写 main（隐藏测试会提供）
+''',
+        'starter_hard': r'''#include <cstddef>
+#include <string_view>
+#include <vector>
+
+// 需求：实现零拷贝分词器
+//   std::vector<std::string_view> split(std::string_view s, char sep)
+//   - 按 sep 切分，每一段必须直接指向 s 的内存，不复制任何字符
+//   - 连续分隔符、首尾分隔符都要产生空段
+//   - 空串切出 1 段空串
+// 隐藏测试会验证：切分结果、段数、每一段的 data() 都落在原串范围内、原串未被修改
+
+// 只实现，不要写 main（隐藏测试会提供）
+''',
+        'test_driver': r'''#include <cstddef>
+#include <cstdio>
+#include <string>
+#include <string_view>
+#include <vector>
+
+static bool in_range(std::string_view piece, std::string_view whole) {
+    const char* b = whole.data();
+    const char* e = whole.data() + whole.size();
+    return piece.data() >= b && piece.data() <= e &&
+           piece.data() + piece.size() <= e;
+}
+
+int main() {
+    int fail = 0;
+
+    // 用例1：普通切分
+    {
+        std::string s = "a,b,c";
+        auto r = split(std::string_view(s), ',');
+        if (r.size() != 3) {
+            std::printf("FAIL: \"a,b,c\" 应切成 3 段，实际 %zu 段\n", r.size());
+            ++fail;
+        } else if (r[0] != "a" || r[1] != "b" || r[2] != "c") {
+            std::printf("FAIL: \"a,b,c\" 的切分结果不对\n");
+            ++fail;
+        }
+    }
+    // 用例2：连续分隔符保留空段
+    {
+        std::string s = "a,,b";
+        auto r = split(std::string_view(s), ',');
+        if (r.size() != 3) {
+            std::printf("FAIL: \"a,,b\" 应切成 3 段（保留空段），实际 %zu 段\n", r.size());
+            ++fail;
+        } else if (!r[1].empty()) {
+            std::printf("FAIL: \"a,,b\" 中间那一段应为空\n");
+            ++fail;
+        }
+    }
+    // 用例3：首尾分隔符
+    {
+        std::string s = ",a,";
+        auto r = split(std::string_view(s), ',');
+        if (r.size() != 3) {
+            std::printf("FAIL: \",a,\" 应切成 3 段，实际 %zu 段\n", r.size());
+            ++fail;
+        } else if (!r[0].empty() || r[1] != "a" || !r[2].empty()) {
+            std::printf("FAIL: \",a,\" 的切分结果不对\n");
+            ++fail;
+        }
+    }
+    // 用例4：空串切出 1 段
+    {
+        std::string s;
+        auto r = split(std::string_view(s), ',');
+        if (r.size() != 1) {
+            std::printf("FAIL: 空串应切成 1 段，实际 %zu 段\n", r.size());
+            ++fail;
+        }
+    }
+    // 用例5：全程零拷贝（每一段都指回原串）
+    {
+        std::string s = "hello,world,foo";
+        std::string_view whole(s);
+        auto r = split(whole, ',');
+        bool bad = false;
+        for (const auto& piece : r) {
+            if (!in_range(piece, whole)) bad = true;
+        }
+        if (bad) {
+            std::printf("FAIL: 有片段不指向原串内存，说明发生了拷贝\n");
+            ++fail;
+        }
+    }
+    // 用例6：不修改原串
+    {
+        std::string s = "x;y;z";
+        const std::string before = s;
+        (void)split(std::string_view(s), ';');
+        if (s != before) {
+            std::printf("FAIL: split 不应该修改原串\n");
+            ++fail;
+        }
+    }
+    // 用例7：单字符无分隔符
+    {
+        std::string s = "solo";
+        auto r = split(std::string_view(s), ',');
+        if (r.size() != 1 || r[0] != "solo") {
+            std::printf("FAIL: 没有分隔符时应原样切出 1 段\n");
+            ++fail;
+        }
+    }
+
+    if (fail == 0) std::printf("PASS\n");
+    return fail;
+}
+''',
+        'total_cases': 10,
+        'time_limit_ms': 2000,
+    },
 
 ]
 
@@ -6191,7 +8604,8 @@ int* end()   { return data_ + size_; }
 
 **要点**
 - 范围 for 只要求有 `begin()`/`end()`，返回指针即可。
-- `operator[]` 返回 `int&`（引用），`for (int& x : arr) x *= 2;` 才能改到原数组。''',
+- `operator[]` 返回 `int&`（引用），`for (int& x : arr) x *= 2;` 才能改到原数组。
+- 自己管内存的类必须封住拷贝：`IntArray(const IntArray&) = delete;` + `operator=` 同理。否则 `IntArray b = a;` 会让两个对象持有同一个 `data_`，析构时 `double free`（本题隐藏用例直接查 `is_copy_constructible`）。''',
 
     5: '''**思路**：合法转移是一条单向链加一个回环（`TimeWait → Closed`）。用 `switch` 表达转移表；`=delete` 拷贝让状态机成为只移动类型。
 
@@ -6255,43 +8669,379 @@ private:
 - 序列化用「表驱动」比一串 `if` 更难漏项。
 - 收口本章三件事：`enum class`（强类型）+ `=delete`（只移动）+ 序列化 round-trip。''',
 
-    11: '''**正确答案：C（`int`）**。
+    11: '''**正确答案：A（`a` 是 `int`，`b` 是 `const int&`）**。
 
-`get()` 返回 `const int&`，但 `auto` 会**按值推导**——丢掉引用，也丢掉顶层 `const`，所以 `a` 的类型是 `int`。
+- `auto` 按**值**推导：丢掉引用，也丢掉**顶层** const ⇒ `a` 是 `int`。
+- `auto&` 保留引用语义：`get()` 返回 `const int&`，推导出 `b` 是 `const int&`（这里的 const 不是顶层限定，不会被丢）。
 
-想让 `a` 保留引用必须写 `auto& a = get();`（此时 `a` 是 `const int&`）。''',
+**要点**
+- 推论：`auto a = get(); a = 1;` 改不到 `g_value`；而 `auto& b = get(); b = 1;` 直接编译不过（`b` 是 const 引用）。
+- 想把值类别一起继承下来，用 `decltype(auto)`（见 阅读 2）。''',
 
-    12: '''**正确答案：B（`int&`）**。
+    12: '''**正确答案：B（`const int&`）**。
 
-`decltype` 的规则：对**变量名** `x` 得到声明类型 `int`；但加了括号变成 `(x)` 后，`x` 是「左值表达式」，`decltype` 对左值返回**引用类型** `int&`。
+`decltype` 有两条规则：
+- `decltype(名字)` → 取变量**声明的类型**：`decltype(cx)` 是 `const int`（顶层 const 保留）。
+- `decltype(表达式)` → 由**值类别**决定：`(cx)` 是「带括号的 const 左值」，左值 ⇒ 结果是 `const int&`。
 
-这是经典的 `decltype((x))` vs `decltype(x)` 陷阱。当 `decltype` 要「原样保留值类别」时，可用 `decltype(auto)`。''',
+**要点**
+- 括号是值类别开关：`decltype(x)` 和 `decltype((x))` 是两个世界。
+- 同一机制解释了 `decltype(auto)` 里写 `return (x);` 会返回引用——括号把表达式变成了左值。''',
 
-    13: '''**正确答案：B（`{1, 2, 3}`）**。
+    13: '''**正确答案：A（`{2, 3, 4}`）**。
 
-`for (auto x : v)` 是**值拷贝**——`x` 是元素的副本，`x *= 2` 只改副本，原容器不变。
+- ① `for (auto x : v)`：`x` 是**副本**，`x *= 2` 只改副本，容器纹丝不动。
+- ② `for (auto& x : v)`：`x` 绑定到元素本身，`+1` 生效 ⇒ `{2, 3, 4}`。
 
-要就地修改必须用引用：`for (auto& x : v) { x *= 2; }`；只读遍历想省拷贝可用 `const auto&`。''',
+**要点**
+- 范围 for 的 `auto` 与普通 `auto` 一致，都是值拷贝；要改元素必须 `auto&`。
+- 只读又不想拷贝：`const auto&`（见 阅读 2 空 2）。''',
 
-    14: '''**应填：`nullptr`**。
+    14: '''**两个空依次是：`0`、`nullptr`**。
 
-`f(0)` / `f(NULL)` 都会匹配 `f(int)`（`NULL` 多数实现就是 `0`）。只有 `nullptr` 的类型是 `std::nullptr_t`，能明确匹配 `f(void*)`。
+- `f(0)`：`0` 的类型就是 `int`，`f(int)` 是**精确匹配**；`f(void*)` 还要走一次「空指针转换」 ⇒ 选 `f(int)`。
+- `f(nullptr)`：`nullptr` 的类型是 `std::nullptr_t`，它**不是整数**，转不成 `int`，只能转成指针 ⇒ 选 `f(void*)`。
 
-这正是 `nullptr` 的意义——消除 `0`/`NULL` 在重载解析中的歧义。''',
+**要点**
+- 这就是 `nullptr` 存在的意义：`f(0)` / `f(NULL)` 在指针场景下会静默选错重载。
+- 别把 `NULL` 当"类型安全的空指针"：它多数实现就是 `0`（或 `0L`），本质还是整数常量。''',
 
     15: '''**应填：`override`**。
 
-`override` 让编译器检查「这个函数确实重写了基类虚函数」。签名一旦不匹配（比如漏了 `const`），会**直接编译报错**，而不是静默变成一个「新函数」。
+基类是 `void draw() const`，派生类写成 `void draw() override;` —— 签名对不上，带 `override` 时编译器立刻报
+`marked 'override', but does not override`。
 
-不加 `override` 时，`void draw() const` 里漏写 `const` 不会报错，但多态会悄悄失效。''',
+**要点**
+- 不带 `override` 时这段代码**编译得过**：`Derived::draw()` 只是把基类的名字**隐藏**了（重载而非覆盖），多态悄悄失效。
+- `override` 的价值不是"写清楚"，而是把「静默不覆盖」变成编译错误（对照 选择 6）。''',
 
     16: '''**三个空依次填：`= default`、`= delete`、`= delete`**。
 
-- 空 1：`Handle() = default;` —— 显式要求编译器生成默认构造。
-- 空 2：`Handle(const Handle&) = delete;` —— 禁用拷贝构造。
-- 空 3：`Handle& operator=(const Handle&) = delete;` —— 禁用拷贝赋值。
+```cpp
+class Handle {
+public:
+    Handle() = default;                            // 要默认行为，但显式声明
+    Handle(const Handle&) = delete;                // 禁止拷贝构造
+    Handle& operator=(const Handle&) = delete;     // 禁止拷贝赋值
+};
+```
 
-`= default`/`= delete` 让「要默认行为 / 明确禁止」在代码里显式可见，比空实现更清晰。''',
+**要点**
+- `= default`：显式要编译器生成（同时保住「平凡 / 可平凡复制」等性质，写空实现 `{}` 会丢）。
+- `= delete`：仍然参与重载决议，一旦被选中就报错，比 `private` 未定义更早、更明确。''',
+
+    170: '''**正确答案：B（还是 1 和 2）**。
+
+`for (auto [k, v] : m)` 里的 `v` 绑定的是**解包出来的副本**：`auto` 只剥一层，`*it` 被拷贝进一个隐藏变量，`k` / `v` 再绑到副本的成员上。改 `v` 不会写回容器。
+
+**要点**
+- 要改 value：`for (auto& [k, v] : m) v = 99;`（`k` 仍是 `const std::string&`，map 的 key 本来就只读）。
+- 只读遍历：`for (const auto& [k, v] : m)`，零拷贝。
+- 性能陷阱：`auto` 版本每轮都拷一份 key，`std::string` 就是一次堆分配。''',
+
+    171: '''**正确答案：D（④）**。
+
+- ① `enum class` 之间可以 `==` 比较 ✅
+- ② `static_cast<Color>(3)` 是**显式**转换，合法 ✅
+- ③ `static_cast<unsigned char>(c)` 取出底层整数值，合法 ✅
+- ④ `Color::Red | Color::Blue` —— `enum class` **不参与隐式整型转换**，也没有内置 `operator|` ⇒ 编译错误 ✅
+
+**要点**
+- 想按位组合必须自己重载 `operator|` / `operator&`（见 短题 5）。
+- 这正是 `enum class` 的价值：别人写不出 `Color::Red + 1` 这种无意义表达式。''',
+
+    172: '''**正确答案：A（输出 `Base`）**。
+
+`Derived::draw()` 少了 `const`，和 `Base::draw() const` **不是同一个函数** —— 它没有覆盖，只是把基类名字隐藏了。`b` 的静态类型是 `Base&`，虚表里 `draw` 仍指向 `Base::draw`。
+
+**要点**
+- 这是 C++ 最阴的一类 bug：**能编译、能运行、结果错**，而且只有走基类指针/引用时才暴露。
+- 修法：写 `void draw() const override;`，签名不符时编译器当场报错（见 填空 2）。''',
+
+    173: '''**正确答案：B（`tag == 2`）**。
+
+列表初始化（花括号）在重载决议里**先挑 `std::initializer_list` 构造**：只要它可行就直接选它，完全不去比较 `Point(int, int)` 是否更"贴"。
+
+**要点**
+- 这是 `std::vector<int> v{3}`（1 个元素，值为 3）与 `v(3)`（3 个 0）的同一张坑。
+- 想让 `{1,2}` 走普通构造，只能去掉 `initializer_list` 重载，或改用圆括号。
+- 警示：类里同时存在 `initializer_list` 构造和普通构造时，`{}` 的含义会被悄悄改写。''',
+
+    174: '''**两个空：`init`、`vector`**。
+
+```cpp
+class Args {
+public:
+    Args(std::initializer_list<int> init) : list_(init) {}
+private:
+    std::vector<int> list_;      // 真正持有元素
+};
+```
+
+**要点**
+- `std::initializer_list` 是**指向编译器生成的临时数组的「指针 + 长度」**，不是容器：拷贝它只拷这两个字段。
+- `Args{1,2,3}` 里那个临时数组活到**完整表达式结束**；把 `initializer_list` 存进成员，事后再读就是访问已销毁的数组（悬垂，UB）。
+- 规则：`initializer_list` 只当**参数**用，要留下就从它构造一个真正拥有元素的容器（`vector` / `array` / `string`）。''',
+
+    175: '''**空 1：`decltype(auto)`（`auto&` 也对）；空 2：`const auto&`。**
+
+```cpp
+template <class Container>
+decltype(auto) front(Container& c) { return c[0]; }   // decltype((c[0])) ⇒ T&
+
+void dump(const std::vector<int>& v) {
+    for (const auto& x : v) { /* 只读 + 零拷贝 */ }
+}
+```
+
+**要点**
+- `auto` 返回值会**衰减**（丢引用），`decltype(auto)` 按表达式原样推导；`c[0]` 是左值 ⇒ `int&`。
+- 只读遍历一律 `const auto&`：`auto` 会拷元素，`std::string` 就是一次堆分配。
+- 别在 `decltype(auto)` 里写 `return (c[0]);` —— 括号强制成引用，返回局部变量时直接悬垂。''',
+
+    176: '''**思路**：`enum class` 没有内置位运算，把 `operator|` / `operator&` 重载成 `constexpr`，编译期和运行期就都能用。
+
+**参考实现**
+```cpp
+constexpr Perm operator|(Perm a, Perm b) {
+    return static_cast<Perm>(static_cast<unsigned char>(a) | static_cast<unsigned char>(b));
+}
+constexpr Perm operator&(Perm a, Perm b) {
+    return static_cast<Perm>(static_cast<unsigned char>(a) & static_cast<unsigned char>(b));
+}
+constexpr bool has(Perm set, Perm flag) { return (set & flag) == flag; }
+
+std::string perm_to_string(Perm p) {
+    std::string s;
+    s += has(p, Perm::Read)  ? 'r' : '-';
+    s += has(p, Perm::Write) ? 'w' : '-';
+    s += has(p, Perm::Exec)  ? 'x' : '-';
+    return s;
+}
+```
+
+**要点**
+- 必须 `static_cast<unsigned char>` 转出来再转回 `Perm`：`enum class` 不参与隐式整型运算，`a | b` 本身编不过。
+- 返回 `Perm` 而不是整数：调用方就拼不出 `Perm | 8` 这种越界值。
+- `has` 写成 `(set & flag) == flag` 而不是 `!= None`，否则「只含 Read」也会被判成包含 `Read|Write`。
+- 少写 `constexpr`，隐藏测试里的 `static_assert` 直接编译失败——这不是风格问题，是可测的能力。''',
+
+    177: '''**思路**：结构化绑定本身不决定值类别，`&` 才决定。
+
+**参考实现**
+```cpp
+int total_qty(const std::vector<Row>& rows) {
+    int sum = 0;
+    for (const auto& [id, qty] : rows) sum += qty;   // 零拷贝 + 只读
+    return sum;
+}
+
+bool restock(std::vector<Row>& rows, int id, int delta) {
+    for (auto& [rid, qty] : rows) {                  // 零拷贝 + 可写
+        if (rid == id) { qty += delta; return true; }
+    }
+    return false;
+}
+```
+
+**要点**
+- `for (auto [id, qty] : rows)` 每轮拷一份元素，测试里的 `copies` 计数直接爆掉；成员是 `std::string` 时这就是每轮一次堆分配。
+- `const auto&` vs `auto&`：只读用前者（连误改都被禁止），要写用后者。
+- 结构化绑定拿到的 `qty` 是**成员本身的引用**（绑定到 `Row::qty`），所以 `qty += delta` 直接改到容器里的对象。''',
+
+    178: '''**思路**：`switch` 不写 `default` 时，编译器才能替你查漏 —— `-Wswitch` 会点名没处理的枚举值。
+
+**要点**
+- 标准不要求 `switch` 穷尽枚举值，多出来的值直接跳过整条 `switch`，落到后面的 `return "Unknown"`。
+- 一旦写了 `default:`，编译器认为"兜底已经有了"，新加的枚举值被静默吞掉；要连 `default` 一起查漏，得开 `-Wswitch-enum`。
+- 所以推荐写法是：**枚举值全部列出来、不写 `default`**，函数末尾留一行兜底 `return`。
+- 实测（g++ 13 加 `-Wall`）：漏 `Error` 时给出 1 条 `enumeration value 'Error' not handled in switch [-Wswitch]`；补上 `default` 后 0 条。''',
+
+    179: '''**思路**：C 允许 union 类型双关，C++ 不允许 —— 同一时刻只有一个成员是"活的"，读别的成员是未定义行为。
+
+**正确写法**
+```cpp
+unsigned u;
+std::memcpy(&u, &x.f, sizeof u);              // C++11 起标准保证，编译器会优化成一条 mov
+// 或者 C++20
+unsigned u2 = std::bit_cast<unsigned>(x.f);   // 要求源与目标同大小、都可平凡复制
+```
+
+**要点**
+- 你在 g++ / clang 上真的会打印 `3f800000` —— 但那是编译器"容忍"，不是标准保证。变量一旦是 `constexpr`、或整个 union 被常量传播，`-O2` 下的结果可能和直觉不一致。
+- 真实事故来源：`union { float f; int i; }` 读非活跃成员做浮点判等，换个编译器或优化级别结果就漂。
+- 需要"按位重解释"就用 `memcpy` / `bit_cast`，它们语义明确、且在现代编译器上零开销。''',
+
+    180: '''**思路**：`sizeof(union)` = 最大成员的字节数，再向上取整到**最大对齐**；`struct` 里每个成员按自己的对齐摆放，缝隙补 padding。
+
+- `char[5]` 大 5 / 对齐 1，`int` 大 4 / 对齐 4，`double` 大 8 / 对齐 8 ⇒ `sizeof(U) = 8`。
+- `P`：`tag` 占 1 字节，`body` 要求 8 字节对齐 ⇒ 补 7 字节，`1 + 7 + 8 = 16`。
+
+**要点**
+- 对齐取的是**成员里最大的那个对齐**，不是"最大成员的类型"本身。
+- 别用"成员大小相加"验算布局：`offsetof` + `static_assert` 才是可信的核对方式。
+- x86-64 的 Linux/Windows 通常一致；某些 32 位 ARM ABI 里 `double` 只要求 4 字节对齐，`sizeof` 会变——这也是跨平台不能直接 `fwrite` 结构体的原因。''',
+
+    181: '''**思路**：C++11 起，union 成员只要有非平凡的特殊成员函数，union 对应的那些函数就被**删除**。
+
+**正确写法**
+```cpp
+struct Msg {
+    Kind kind;
+    union { int num; std::string text; };
+
+    Msg() : kind(Kind::Num) { num = 0; }
+    explicit Msg(const char* s) : kind(Kind::Text) { new (&text) std::string(s); }
+    ~Msg() { if (kind == Kind::Text) text.~basic_string(); }
+};
+```
+
+**要点**
+- `std::string` 有非平凡的默认构造与析构 ⇒ 匿名 union 的默认构造、析构都被删 ⇒ 外层 `Msg` 的默认构造跟着被删。
+- 报错是 `use of deleted function 'Msg::Msg()'`，很容易被误读成"union 不能放 string"——能放，但不能不管它。
+- `= default` 救不了：默认化一个被删除的函数，结果还是删除。''',
+
+    182: '''**思路**：`Body` 取最大成员（8 字节）并按最大对齐（4）取整 ⇒ 8；`Packet` 里 `kind` 占 1 字节，`body` 要求 4 字节对齐 ⇒ 偏移 4。
+
+**要点**
+- 匿名 `struct { uint32_t seq; uint16_t len; }` **不是 6 字节**，是 8 —— 尾部补 2 字节，保证数组里每个元素都对齐。
+- 所以 `Packet` 是 12 而不是 10。"文档写 10 字节、抓包算出 12 字节"的经典对不上号，差的就是这 2 字节。
+- 要跨编译器稳定：用 `static_assert` 把大小钉死，或按字段逐字节序列化（`std::endian` + `memcpy`），别直接 `fwrite` 整个结构体。''',
+
+    183: '''**思路**：`enum class` 记标签，`union` 共用内存，构造靠 placement new、析构靠显式调用 —— 这就是 `std::variant` 的最小骨架。
+
+**参考实现**
+```cpp
+class Value {
+public:
+    Value() : kind_(Kind::Int) { i_ = 0; }
+    explicit Value(int v) : kind_(Kind::Int) { i_ = v; }
+    explicit Value(double v) : kind_(Kind::Real) { d_ = v; }
+    explicit Value(const Tracked& t) : kind_(Kind::Obj) { new (&t_) Tracked(t); }
+    ~Value() { if (kind_ == Kind::Obj) t_.~Tracked(); }
+
+    Value(const Value&) = delete;
+    Value& operator=(const Value&) = delete;
+
+    Kind kind() const { return kind_; }
+    int  as_int() const { return kind_ == Kind::Int ? i_ : 0; }
+    double as_real() const { return kind_ == Kind::Real ? d_ : 0.0; }
+    const Tracked* as_tracked() const { return kind_ == Kind::Obj ? &t_ : nullptr; }
+
+private:
+    Kind kind_;
+    union { int i_; double d_; Tracked t_; };
+};
+```
+
+**要点**
+- 直接 `t_ = t;` 是给一个**还没出生**的对象赋值 ⇒ 未定义行为；必须先 `new (&t_) Tracked(t)`。
+- 析构必须判 `kind_`：对 `int` 值去调 `Tracked` 的析构，`alive()` 会变成负数（测试第 9 条专抓这个）。
+- `= delete` 这条是**显式冗余**：只要 union 里有非平凡成员，隐式拷贝构造/赋值本来就被删了。写出来是为了把意图钉在代码里——真要能拷贝，得自己写深拷贝（`std::variant` 替你做完了）。
+- 真实项目别手写：`std::variant<Tracked, int, double>` 就是这套东西的工业版，还带 `visit`。''',
+
+    184: '''**思路**：`(3)` 走 `vector(size_type)`，是「**3 个**元素、值默认初始化」；`{3}` 走 `vector(initializer_list<int>)`，是「**一个**元素、值为 3」。
+
+**要点**
+- `vector` 同时提供这两种构造，而 `{}` 的优先级**永远**高于 `()`：只要列表里的元素都能转成 `value_type`，就走 `initializer_list`。
+- 所以四句话得到四种不同的东西：`(3)` → 3 个 0；`{3}` → 1 个 3；`(3, 7)` → 3 个 7；`{3, 7}` → 2 个元素 3 与 7。
+- 别靠猜：要「3 个 0」就写 `vector<int> v(3, 0)`，要「一个 3」就写 `vector<int> v{3}`。''',
+
+    185: '''**思路**：`[[nodiscard]]` 警告的是「返回值被丢弃」，而 `void` 函数**没有返回值** —— 这条属性挂上去没有任何东西可警告，GCC 直接报 `'nodiscard' attribute applied to 'void close_db()' with void return type [-Wattributes]`。
+
+**其余三条都真生效**
+- ① `open_db();` 丢掉返回值 ⇒ `warning: ignoring return value of 'int open_db()', declared with attribute 'nodiscard' [-Wunused-result]`。
+- ③ 形参没用 ⇒ `-Wextra` 的 unused-parameter 被 `[[maybe_unused]]` 关掉。
+- ④ `case` 之间故意穿透 ⇒ `-Wextra` 的 `-Wimplicit-fallthrough` 被 `[[fallthrough]]` 标成「这是我故意的」。
+
+**要点**
+- 属性只在**编译器能检查到的地方**起作用；写在不搭的位置不是加固，而是多一条新警告。
+- `[[fallthrough]]` 是**语句**，必须紧挨着下一个 `case` 标签之前；位置写错一样会告警。''',
+
+    186: '''**思路**：头文件里的 `static` 是**内部链接**，每个包含它的 `.cpp` 各拿到一份自己的副本 ⇒ `a.cpp` 与 `b.cpp` 里的 `g_local` 是两个不相干的对象，各加一次各是 1；`inline` 变量（C++17）在**整个程序里只有一份**，两个 TU 指的是同一个对象，各加一次就是 2。
+
+**输出 `1 2`**（本机实测 `static=1 inline=2`）。
+
+**要点**
+- 反直觉点：`static` 在头文件里**不会**造成重复定义 —— 内部链接正是为了避开它。真正会炸的是直接写 `int g_local = 0;`（外部链接 + 两份定义 ⇒ 链接错误）。
+- 头文件里要放「全程序共享的可变状态」用 `inline`；只在本 TU 用的辅助量用 `static` 或匿名命名空间。
+- `inline` 变量跟「内联展开」没关系：它的语义是**允许多处定义、链接期合并成一个**，规则与 `inline` 函数同源。''',
+
+    187: '''**思路**：`typedef` 只能给**已有类型**起别名，带不了模板参数；「模板别名」这件事只有 `using` 能做。
+
+**四个选项的真实结局（本机都编译过）**
+
+| 写法 | 结果 |
+|---|---|
+| `template <class T> typedef std::vector<T> Vec;` | `error: template declaration of 'typedef'` |
+| `template <class T> using Vec = std::vector<T>;` | ✅ 通过 |
+| `using Vec = std::vector<T>;` | `error: 'T' was not declared in this scope` |
+| `template <class T> struct Vec { typedef std::vector<T> type; };` | 能写 `Vec<int>::type`，但 `Vec<int>` 本身不是容器 ⇒ `too many initializers for 'Vec<int>'` |
+
+**要点**
+- `using X = ...` 不只是 `typedef` 的新写法，它是**超集**：模板别名 `typedef` 永远做不到。
+- 别名模板**不产生新类型**：`Vec<int>` 与 `std::vector<int>` 是同一个类型（`is_same` 为真）。第四种「包一层 struct」才产生新类型，还顺带丢掉所有构造函数。''',
+
+    188: '''**思路**：`explicit` 挡的是**隐式转换**（拷贝初始化、实参传递），不挡**直接初始化**。
+
+| 行 | 写法 | 结果 |
+|---|---|---|
+| ① | `Widget a(42);` | 直接初始化 ⇒ 通过 |
+| ② | `Widget b = 42;` | 拷贝初始化，要 `int -> Widget` 隐式转换 ⇒ **报错** |
+| ③ | `Widget c{42};` | 直接列表初始化 ⇒ 通过（只有窄化才报错） |
+| ④ | `send(42);` | 实参要隐式转换 ⇒ **报错** |
+
+所以是 ② 和 ④。
+
+**要点**
+- 别把 `explicit` 理解成「禁用这个构造函数」—— 它只禁止**拿它做隐式转换**。所以 `std::vector<int> v = 3;` 编不过，但 `std::vector<int> v(3);` 可以。
+- 单参数构造、以及「除第一个参数外全有默认值」的构造，默认都该加 `explicit`（C++ Core Guidelines C.46）。''',
+
+    189: '''**思路**：`inline` 变量是 C++17 的「允许多处定义、最终合并成一个」：同一个头文件被两个 TU 各包含一次，链接后仍然只有一个 `g_hits`，两次 `++` 累加得到 2。
+
+**两个空**
+1. `inline`
+2. `2` —— 换成 `static` 就是**内部链接**，每个 TU 一份独立副本；两个 `.cpp` 包含同一个头 ⇒ 两个互不相干的 `g_hits`，各加一次各是 1。
+
+**要点**
+- 会报「多个定义」的从来不是 `static`，而是**外部链接的普通定义**：`int g_hits = 0;` 放进头文件、被两个 TU 包含 ⇒ 链接期 duplicate symbol。
+- `inline` 变量的语义和 `inline` 函数同源：允许重复定义，链接器负责合并；跟「内联展开」没有关系。
+- 头文件里的常量优先 `inline constexpr`；只在本 TU 用的辅助量用 `static` / 匿名命名空间。''',
+
+    190: '''**思路**：类里一旦有了 `initializer_list` 构造函数，`{}` 就**优先**看它；`()` 则永远走普通构造函数。同一个类因此天然有两套语义。
+
+**参考实现**
+```cpp
+class IntVec {
+public:
+    IntVec() = default;
+    explicit IntVec(std::size_t n) : data_(n, 0) {}
+    IntVec(std::size_t n, int value) : data_(n, value) {}
+    IntVec(std::initializer_list<int> init) : data_(init) {}
+
+    std::size_t size() const { return data_.size(); }
+    int&       operator[](std::size_t i)       { return data_[i]; }
+    const int& operator[](std::size_t i) const { return data_[i]; }
+
+private:
+    std::vector<int> data_;
+};
+```
+
+**对照表**
+
+| 写法 | 结果 |
+|---|---|
+| `IntVec(3)` | 3 个 0 |
+| `IntVec{3}` | 1 个元素 3 |
+| `IntVec(3, 7)` | 3 个 7 |
+| `IntVec{3, 7}` | 2 个元素：3 和 7 |
+| `IntVec{}` | 空容器 |
+
+**要点**
+- `explicit` 只挡隐式转换：`IntVec v = 3;` 编不过，但 `IntVec v(3);` 与 `IntVec v{3};` 都合法（后者仍然走 `initializer_list`）。
+- 空花括号是特例：只要类有默认构造函数就走默认构造，不会被 `initializer_list` 抢走。
+- 想避免这种「两套语义」，就别提供 `initializer_list` 构造，或者把「按个数」做成具名静态函数（`IntVec::filled(3, 0)`）。''',
 
     # ================= C2 · 移动语义与完美转发 =================
     6: '''**思路**：移动构造「偷」资源并置空源对象；移动赋值先释放旧资源、再转移，并处理自移动。
@@ -6440,6 +9190,74 @@ C++17 起，**纯右值**（如 `return Widget{};`）的拷贝省略是**强制*
 `Buffer(Buffer&& other) noexcept;` 声明移动构造**不抛异常**。
 
 为什么关键：`std::vector` 扩容时要在「移动」和「拷贝」间选——只有元素的移动构造是 `noexcept`，`vector` 才敢用移动（否则中途抛异常无法回滚）；否则退回拷贝，白白损失性能。''',
+
+    191: '''**正确答案：B（移动构造没声明 noexcept）**。
+
+`vector` 扩容要把老缓冲里的元素搬到新缓冲。这一步有个硬要求：**强异常安全**——搬到一半任何一个元素抛异常，容器都必须留在原样。移动构造会把源对象的资源「偷走」，一旦中途抛异常，那些已经被搬过的源对象就回不去了，容器也就还原不了。
+
+所以 libstdc++ 的判断是：
+
+```cpp
+if (is_nothrow_move_constructible<T> || !is_copy_constructible<T>)
+    用移动构造;      // 移动承诺不抛，或者干脆没有拷贝可用
+else
+    用拷贝构造;      // 拷贝失败时源对象还在，可以回滚
+```
+
+你的移动构造**写了但没标 `noexcept`**，`is_nothrow_move_constructible` 就是 `false`，于是编译器老老实实退回复制——明明有更快的路，标准库不敢走。
+
+**实测对照**（gcc 13.1.0，9 次 `emplace_back`，累计迁移 15 个元素）：
+
+| 移动构造声明 | `copies` | `moves` |
+|---|---|---|
+| `Payload(Payload&&)` | **15** | 0 |
+| `Payload(Payload&&) noexcept` | 0 | **15** |
+
+**错项为什么是错的**
+- A：`emplace_back` 转发的是构造参数，跟「迁移时选移动还是拷贝」是两件不相干的事。
+- C：连续存储说的是**布局**，与迁移时调用哪个构造函数无关；正因为连续，标准库才要一个个搬过去，才需要选。
+- D：这是语言规则 + 标准库实现的选择，`-O2` 不会把可观测的构造函数调用优化掉（本例里 `copies` 计数器就证明了调用真实发生）。
+
+> 一个反证：如果这个类型 `=delete` 了拷贝构造，那么即使移动构造没标 `noexcept`，`vector` 也只能用移动（`!is_copy_constructible` 那半句生效）——因为没有别的选择。所以「加 noexcept」的收益，只在**同时可拷贝**的类型上才体现。''',
+
+    192: '''**应填：`copies = 15`，`moves = 0`**。
+
+扩容序列与迁移次数（gcc/libstdc++ 按 2 倍增长）：
+
+| 第几次 `emplace_back` | 容量变化 | 本次迁移元素数 |
+|---|---|---|
+| 1 | 0 → 1 | 0（直接构造） |
+| 2 | 1 → 2 | 1 |
+| 3 | 2 → 4 | 2 |
+| 5 | 4 → 8 | 4 |
+| 9 | 8 → 16 | 8 |
+| | | **合计 15** |
+
+这 15 次迁移全部走了**拷贝构造**，所以 `copies=15`、`moves=0`——移动构造一次都没被调用。
+
+**为什么会这样**：这个类的移动构造没标 `noexcept` ⇒ `is_nothrow_move_constructible<Payload>` 为 `false`，而它**又能拷贝**，于是标准库为了强异常安全退回复制。
+
+**把 `noexcept` 加上**，同一段代码的输出就变成 `copies=0 moves=15`。
+
+**要点**
+- `moves=0` 是「移动构造写了但白写」的典型症状——光看代码看不出来，得拿计数器量。
+- 计数器的顺序也值得注意：`++copies` 在拷贝构造体内，所以它统计的是**真实发生**的拷贝，不是「理论上可能发生」的拷贝。''',
+
+    193: '''**思路**：只差一个 `noexcept`。补上之后 `is_nothrow_move_constructible` 变 `true`，`vector` 扩容立刻改走移动。
+
+**参考实现**
+```cpp
+Payload(Payload&& o) noexcept : name(std::move(o.name)) { ++moves; }
+```
+
+一个词，`copies` 从 15 变成 0、`moves` 从 0 变成 15。
+
+**要点**
+- `noexcept` 在这里不是文档注释，是**参与重载决策/库策略判断的类型信息**。标准库真的会读它。
+- 别用 `=delete` 拷贝构造来「骗」`vector` 走移动：那会让类型不可拷贝，隐藏测试第 2 条会抓。而且真实项目里，一个不可拷贝的类型往往也用不了容器的一堆算法。
+- 移动构造能标 `noexcept` 就一定要标：`std::string`、`std::vector`、`std::unique_ptr` 的移动构造都是 `noexcept`，所以含这些成员的类，默认的移动操作也自动是 `noexcept`——只有你自己**手写**移动构造时，才需要记得加。
+- 与之相对，移动赋值要不要 `noexcept` 看场景：`vector` 扩容只看移动**构造**；但 `vector::erase`、`push_back` 的强异常安全也依赖移动赋值，能标就标。''',
+
     # ================= C3 · 智能指针与 RAII =================
     95: '''**思路**：`unique_ptr` 独占所有权、不可拷贝，只能靠 `std::move` 转移。
 
@@ -6940,6 +9758,81 @@ std::optional<int> get_int(const std::string& key) {
 
 这正是 `string_view` 的用途：字符串切片/解析时避免频繁分配。前提是被切的原字符串在使用期内一直有效。''',
 
+    194: '''**正确答案：B（`%.*s` 显式给长度）**。
+
+`string_view` **不保证**以 `\\0` 结尾——它只管「指针 + 长度」。`sv.data()` 返回的指针后面接的是原字符串剩下的字符，不是空字符。
+
+**实测**（`s = "key=value&flag=1"`，`sv` 指向第 4 个字符起 5 个字节）：
+
+| 写法 | 实际结果 |
+|---|---|
+| `printf("%s", sv.data())` | 打印 `value&flag=1`（一路读到原串结尾的 `\\0`） |
+| `printf("%.*s", 5, sv.data())` | 打印 `value` ✓ |
+| `printf("%s", sv)` | 能编译（只有 `-Wformat` 警告），运行时按 `const char*` 解析 ⇒ 未定义行为 |
+| `strlen(sv.data())` | 返回 **12**，不是 5 |
+
+**错项为什么是错的**
+- A：把「切片」当成「独立字符串」了。越界读的后果是读到别人的数据，甚至踩到未映射内存直接崩。
+- C：`string_view` 没有到 `const char*` 的隐式转换，gcc 只给一条 `-Wformat` 警告就放行，属于「能编过但运行时是 UB」的典型。
+- D：`strlen` 找的是 `\\0`，跟 `size()` 无关，返回的是「从 `data()` 到原串结尾」的长度。
+
+**要点**
+- 交给任何 C 风格接口（`printf`、`strlen`、`strcmp`、系统调用的 `const char*`）时，要么显式传长度，要么先落地成 `std::string`。
+- 这个坑有隐蔽性：从**字面量**或**整串**构造的 `string_view`，后面碰巧有 `\\0`，看起来一切正常；只有从中间切片、或指向大 buffer 的一小段时才暴露。
+- `sv[sv.size()]` 也是 UB：`operator[]` 要求 `pos < size()`，别指望它像 `string` 那样在末位返回 `'\\0'`。''',
+
+    195: '''**应填：`g_calls = 1`，`r = 42`**。
+
+`value_or` 的签名是 `T value_or(U&& default_value) const&`——默认值是**普通函数实参**，在函数被调用**之前**就已经求值了。`opt` 有没有值，都不影响 `fallback()` 先跑一遍。
+
+**实测**
+
+| 场景 | `g_calls` | 返回值 |
+|---|---|---|
+| `opt = 42`（有值），`opt.value_or(fallback())` | **1** | 42 |
+| `opt` 无值，`opt.value_or(fallback())` | 1 | 99 |
+| `opt = 7`（有值），`opt ? *opt : fallback()` | **0** | 7 |
+
+**所以 `value_or` 不是惰性的**。默认值的构造代价高（分配、查表、读配置）时，白算一遍就是纯浪费。
+
+**要惰性，得自己写条件表达式或 `if`：**
+
+```cpp
+int r = opt ? *opt : fallback();          // 有值时 fallback() 不会被调用
+auto r2 = opt.value_or(0);                // 默认值廉价时这样写就够了
+```
+
+**要点**
+- 同理：`optional::or_else(f)`（C++23）才是为此设计的惰性版——只有无值时才调用 `f`。
+- 判据：默认值是不是**纯字面量/廉价常量**。是就 `value_or`，否则用条件表达式。
+- 这条也适用于 `map::operator[]`（无值时插入默认构造）、`get_or_default(...)` 这类"给默认值"的 API——先问一句：这个默认值是什么时候算出来的。''',
+
+    196: '''**思路**：`string_view::substr(pos, len)` 只做指针算术，返回的 view 直接指回原串。所以只要扫一遍找分隔符位置，把每一段 `substr` 出去就行。
+
+**参考实现**
+```cpp
+std::vector<std::string_view> split(std::string_view s, char sep) {
+    std::vector<std::string_view> out;
+    std::size_t start = 0;
+
+    for (std::size_t i = 0; i < s.size(); ++i) {
+        if (s[i] == sep) {
+            out.push_back(s.substr(start, i - start));   // 只算指针，不搬字符
+            start = i + 1;
+        }
+    }
+    out.push_back(s.substr(start));                      // 收尾的最后一段
+    return out;
+}
+```
+
+**要点**
+- `substr(pos, len)` 返回 `string_view`，**不分配、不拷贝**。返回 `std::string` 就退化成每段一次堆分配。
+- 最后一段必须单独补：循环只在遇到分隔符时切，结尾那段没有分隔符触发。
+- `"a,,b"` → `i=1` 切出 `"a"`、`start=2`；`i=2` 切出 `substr(2, 0)` = 空段；收尾切出 `"b"`。空段天然保留，不用特判。
+- 空串：循环不执行，`substr(0)` 得到 1 段空串——恰好符合「`分隔符个数 + 1` 段」的规则。
+- **代价**：返回的每个 view 都指向调用方的字符串，调用方必须保证那块内存在使用期间有效。跨作用域返回这类结果，就是把悬垂问题从函数内部转移到了调用方——这是 `string_view` 的固有代价，不是 bug。''',
+
     # ================= C7 · STL 容器与算法 =================
     115: '''**思路**：`std::set` 自动去重 + 升序，构造后拷回 `vector`。
 
@@ -7032,11 +9925,13 @@ void put(int key, int value) {
 - `list::splice` 把节点在链内「搬」到头部：**不拷贝**、**迭代器不失效**——所以 `map_` 里的迭代器始终有效。
 - 容量满时**先淘汰尾部再插入**，顺序别反。''',
 
-    47: '''**正确答案：B（未定义行为）**。
+    47: '''**正确答案：D（无法确定）**。
 
-`vector::erase` 会让被删位置**及其之后**的所有迭代器失效。`v.erase(it)` 后循环又执行 `++it`，操作的是已失效迭代器 ⇒ 未定义行为。
+`vector::erase` 会让被删位置**及其之后**的所有迭代器失效；循环随后又执行 `++it`，操作的是已失效的迭代器 ⇒ **未定义行为**。UB 既不许诺"崩溃"，也不许诺"结果正确"，所以 A/B/C 都可能出现，也可能直接段错误。
 
-修复用 erase-remove 惯用法：`v.erase(std::remove_if(...), v.end())`。''',
+选 B 的常见推理是：`erase` 后长度变 2，`++it` 就跳到末尾，循环结束。问题在于——`erase` 之后的 `it` 已不指向容器中任何有效位置，`++it` **不保证**"跳到下一个元素"。
+
+修复用 erase-remove 惯用法：`v.erase(std::remove_if(v.begin(), v.end(), pred), v.end())`。''',
 
     48: '''**正确答案：B（`map`）**。
 
@@ -8136,12 +11031,314 @@ include guard 以 `#endif` 收尾：
 ```
 
 `#endif` 后建议加注释标出对应的宏名，便于阅读。等价替代是现代编译器广泛支持的 `#pragma once`。''',
+
+    155: '''**正确答案：B（`list::insert` 到别处）。**
+
+四个选项逐个拆开：
+
+| 操作 | 迭代器 | 引用/指针 | 原因 |
+|---|---|---|---|
+| `vector::push_back` 触发重新分配 | 全失效 | 也失效 | 元素被搬到新内存，旧对象已销毁 |
+| `list::insert` 到别的位置 | **不受影响** | 不受影响 | 只改链表指针，节点地址不变 |
+| `vector::erase(v.begin())` | 被删位置及之后全失效 | 失效 | 后面的元素整体前移 |
+| `unordered_map` 触发 rehash | 全失效 | 仍有效 | 桶数组重建，节点本身没动 |
+
+**可迁移规则**：`list` / `map` / `set` 这类**节点容器**，插入不动已有节点；`vector` / `deque` / `unordered_*` 这类**连续或按桶组织**的容器，结构一变就要重新获取句柄。''',
+
+    156: '''**正确答案：B —— `v[0]` 是 1，而且这是未定义行为。**
+
+题目里的 `reserve(3)` 是为了把条件钉死：容量正好 3，`push_back(4)` **必然**重新分配。（不写 `reserve` 的话，`v{1, 2, 3}` 的初始容量由实现决定，可能本来就够用，这题的前提就不成立了。）
+
+`push_back` 触发重新分配时，`vector` 会把元素**搬**到新内存，再销毁旧内存上的对象。`r` 仍然指着旧内存那块地址——它已经归还给分配器了。
+
+`r = 99` 往这块死内存里写：**不报错、不崩溃**，因为它只是一次普通的内存写。这是最难抓的一类 bug：
+
+- 跑一万次都"正常"，因为那块内存还没被别的对象复用；
+- 上线后换个分配器、加行日志、改个优化等级，就变成随机的数据错乱或崩溃。
+
+**可迁移规则**：只要容器可能重新分配（`push_back` / `resize` / `reserve` / `insert`），跨越该操作保存的**任何**句柄——迭代器、引用、指针——都必须在操作之后重新获取。
+
+顺带一句：标准规定 `vector` 扩容会让所有引用、指针、迭代器失效，而 `deque::push_front` 和 `unordered_map` 的 rehash **不**失效引用——见下一题。''',
+
+    157: '''**正确答案：B（`deque::push_front`）。**
+
+标准其实区分了两种"失效"：**句柄失效**（迭代器不能用了）和**元素失效**（对象被销毁或搬家了）。大多数人默认两者同步，实际不是。
+
+| 操作 | 迭代器 | 引用/指针 | 原因 |
+|---|---|---|---|
+| `vector` 扩容 | 全失效 | **也失效** | 元素被 move 到新内存，旧对象销毁 |
+| `deque::push_front` | **全失效** | **仍有效** | 两端插入不动已有元素，只重建内部段表 |
+| `unordered_map` rehash | 全失效 | **仍有效** | 只重建桶数组，节点地址不变 |
+| `list::erase(e)` | 只有被删的那个 | 该元素真没了 | 元素本身被销毁 |
+
+关键一句：**迭代器失效 ≠ 元素失效**。失效的是"指向元素的方式"，不是元素本身。
+
+**可迁移规则**：判断危险时先问"对象搬家了没 / 被销毁了没"，再问"迭代器还能不能用"。`deque` 和 `unordered_map` 就是"句柄死了、对象还活着"的两个经典反例。''',
+
+    158: '''**正确答案：C —— 仍然不安全，只是"看起来正常"。**
+
+`list::erase(it)` 之后 `it` 已经失效，循环再执行 `++it` 就是对失效迭代器做自增，按标准依然是**未定义行为**。换成 `list` 并不能豁免。
+
+那为什么很多人觉得 list 上这么写"没问题"？因为 `erase` 只是把那一个节点归还给分配器，节点里的 `next` 指针常常还留着原值、内存也常没被复用，所以 `++it` **恰好**能走到下一个节点。这是运气，不是保证。
+
+这正是这类 bug 最难抓的地方：**能跑通 ≠ 合法**。同样的写法在 debug 版、ASan 版，或者内存压力大时会立刻现原形。
+
+**可迁移规则**：任何容器里，`erase` 之后都要用返回值续接：
+
+```cpp
+for (auto it = c.begin(); it != c.end(); ) {
+    if (pred(*it)) it = c.erase(it);   // 用返回值
+    else ++it;
+}
+```
+
+`list` / `map` / `set` 的 `erase` 从 C++11 起都返回下一个迭代器。''',
+
+    159: '''**正确答案：C —— 能编译，但会越界读。**
+
+先破一个常见误解：`deque` 确实没有 `data()`，但 `&d[0]` 是**完全合法**的——`operator[]` 返回引用，取地址自然合法。所以**编译期一点警告都没有**。
+
+问题在于 `deque` 的内存是**分段连续**的：若干定长块，块与块之间靠一张"段表"串起来。`&d[0]` 拿到的是第一块里的地址，`d.size()` 是 3，`feed` 却按"连续 3 个 int"去读——一旦跨块，读到的就是块尾之外的无关内存。
+
+**可迁移规则**：**"支持随机访问"不等于"内存连续"。**
+
+- 随机访问 `O(1)`：`vector`、`deque`、`array`
+- 内存连续（能安全 `data()` / `&c[0]` 交给 C API）：只有 `vector`、`array`、`string`
+
+要把 `deque` 喂给 C 接口，只能先拷进一个 `vector`。''',
+
+    160: '''**正确答案：B —— 不能用"跑过多少次"来验证。**
+
+未定义行为不是"随机崩溃"，而是**标准不作任何承诺**。同一段代码的表现取决于：
+
+- 内存布局与分配器状态（那块内存有没有被别人复用）
+- 编译优化等级（优化器可能把整个循环删掉，也可能把读操作重排）
+- 栈/堆初始内容、地址随机化、线程调度
+
+所以"跑了 1000 次全过"只证明**这 1000 次的内存布局恰好没暴露问题**，跟代码是否正确没有关系。真实项目里最常见的剧本是：本地全绿、CI 全绿，上线换了个容器大小或并发度立刻出事。
+
+**可迁移规则**：验证 UB 靠工具，不靠次数。
+
+| 手段 | 抓什么 |
+|---|---|
+| `-fsanitize=address`（ASan） | 越界、use-after-free、悬垂引用 |
+| `-fsanitize=undefined`（UBSan） | 有符号溢出、非法移位、空指针解引用 |
+| `-D_GLIBCXX_DEBUG` | 标准库迭代器越界、失效迭代器使用 |
+
+关掉优化重跑（C）没用——UB 的暴露与环境相关，不是"优化开关"这一个变量能控制的。''',
+
+    161: '''**正确答案：`erase`。**
+
+`vector::erase` 从 C++11 起**返回被删元素的下一个位置**，用它续接就能安全遍历：
+
+```cpp
+for (auto it = v.begin(); it != v.end(); ) {
+    if (*it % 2 == 0) it = v.erase(it);   // 删掉，it 自动指向下一个
+    else ++it;                            // 没删，才手动前进
+}
+```
+
+三个易错点：
+
+1. **删的分支不能再 `++it`** —— `erase` 已经把 `it` 移到下一个了，再自增会跳过元素；
+2. **循环头不写 `++it`** —— 前进只能放在 `else` 分支里，这是这个惯用法的骨架；
+3. `map` / `set` / `list` 同理，`erase` 都返回下一个迭代器。
+
+**可迁移规则**：`erase` 的返回值就是"续接点"，永远别在 `erase` 之后手动自增。''',
+
+    162: '''**答案**：① `move_if_noexcept` ② `~T` ③ `delete`。
+
+**① 为什么故意不用 `std::move`？**
+扩容过程中一旦某个元素的移动构造抛异常，已经搬过去的那批就变成"新内存一半、旧内存一半"的烂摊子，没法回滚。`move_if_noexcept` 的语义是：**只有当移动构造声明了 `noexcept` 才 move，否则退回拷贝**——拷贝失败的话原容器还完好无损。这是"强异常安全保证"的代价。
+
+**② 为什么必须手写析构？**
+`fresh` 那块内存来自 `::operator new`，是**原始内存**，上面只有 placement new 构造出来的对象。而 `::operator delete` 只归还内存、**不调析构**。所以必须先亲手把每个元素的析构跑一遍，否则元素持有的资源（`std::string` 的堆缓冲、`unique_ptr` 的对象……）全泄漏。
+
+**③ 与 ② 的分工**：析构负责"对象死亡"，`::operator delete` 负责"内存归还"。标准库把这两件事拆开，才可能复用那块内存。
+
+**这段代码就是「迭代器失效」的物理原因**
+旧内存被 `::operator delete` 归还之后，之前保存的迭代器 / 引用 / 指针指向的是一块**已经不属于你的内存**。「选择 8」「选择 9」问的"为什么失效"，答案就在这三行里。
+
+**可迁移规则**：写自己的容器时，「构造 / 析构 / 释放内存」是三件独立的事，漏掉任何一件都是 UB，而且通常不会立刻报错。''',
+
+    163: '''**答案**：① `pos->prev` ② `after`。
+
+**① 新节点的前驱是谁？**
+`new node{prev, next, value}` 按声明顺序初始化，第一个字段就是 `prev`。新节点要插在 `pos` 之前，它的前驱自然是 `pos->prev`。
+
+注意后面两行赋值的**顺序**：先 `pos->prev->next = n`，再 `pos->prev = n`。反过来的话，先把 `pos->prev` 覆盖成 `n`，原来的前驱就再也找不到了，链当场断掉。
+
+**② 为什么 erase 要返回 after？**
+`delete pos` 之后 `pos` 本身已经失效，调用方继续 `++pos` 就是 UB。返回删除前就存好的 `after`，循环才能安全续接——和「填空 4」（`it = c.erase(it)`）是同一个约定。
+
+**关键：为什么 list 插入后老迭代器全都不失效？**
+`insert` 只在堆上 `new` 了一个**新节点**，然后把 4 个指针改指向它，**所有既有节点的地址一个都没变**。list 的迭代器本质上就是"节点指针"，指针没变 ⇒ 迭代器继续有效。
+
+对比 vector：扩容把元素搬到新内存、旧对象销毁 ⇒ 地址变了、对象也没了，所以全废。
+
+**可迁移规则**：节点容器的"稳"来自**地址稳定**，连续容器的"脆"来自**会搬家**。判断失效时先问一句"这次操作会不会搬动已有元素"。''',
+
+    164: '''**答案**：① `buckets_.size()`（写 `bucket_count()` 也对）② `next`。
+
+**① 桶下标的本质**是 `hash(key) % 桶数`。取模保证结果落在 `[0, 桶数)`，这就是"桶"。同一个 key 每次算出来必须一样，否则 `insert` 存进去、`find` 就找不回来了——自定义哈希写成依赖时间/随机数，就是这种事故。
+
+**② 链地址法**：一个桶里塞了多个 key 时，用单链表串起来，`find` 顺着 `next` 走到底。平均 O(1) 的前提是**桶数够多、分布够均匀**，否则退化成一条长链表（O(n)）。
+
+**③ rehash 到底换掉了什么？**
+只换掉 `buckets_` 这个**桶指针数组**：新建更大的数组，把每个节点按新桶数重新挂一遍，旧数组丢掉。
+
+注意 `head->next = fresh[b]` 改的是 node 内部的 `next` 指针，**node 自身的地址一动没动**。于是：
+
+- 迭代器失效：迭代器的实现依赖"当前在哪个桶、桶内到哪了"，桶数一变这套记录全作废；
+- 引用/指针仍有效：它们指向 node 对象本身，node 还在原地。
+
+这正是「选择 9」那条反直觉规则的源码级解释。
+
+**可迁移规则**：`unordered_map` 的 rehash 是"重排索引、不搬对象"，`vector` 的扩容是"搬对象、换地址"。失效范围不同，根子就在这里。''',
+
+    165: '''**答案**：① `left` ② `y` ③ `right`。
+
+**左旋三步**（拿张纸画一遍最快）：
+
+1. `x->right = y->left` —— y 的左子树"过继"给 x（它比 x 大、比 y 小，正好挂在 x 右边）；
+2. `y` 顶替 `x` 的位置（父亲指针、祖父的左/右孩子指针全部改指向 y）；
+3. `y->left = x; x->parent = y;` —— x 降为 y 的左孩子。
+
+旋转之后**中序顺序必须不变**（`x` 依然在 `y` 前面），这是判断"转对了没"的唯一标准。
+
+**③ 中序后继**：`++it` 的语义是"下一个更大的元素"。
+
+- 有右子树 → 右子树里的**最小**节点（一路往左到底）；
+- 没有右子树 → 往上爬，直到"我是我父亲的左孩子"，那个父亲就是后继。
+
+**为什么均摊 O(1)**：单次 `++it` 最坏要爬 O(log n) 层，但在一次完整遍历里，**每条边最多被向上爬一次、向下走一次**。n 个节点的总爬升步数合计 O(n)，摊还到每次 `++` 就是 O(1)。这是摊还分析的经典例子，和 vector 倍增是同一套思路。
+
+**可迁移规则**：看到"单次最坏 O(log n)、整体遍历却是 O(n)"，八成是每条边只被访问常数次——算复杂度要看**总步数**，别只盯单次。''',
+
+    166: '''**答案**：① `sizeof(T)` ② `kBlock`。
+
+**① 块大小按什么切**：按字节数切，`512 / sizeof(T)` 个元素。`T` 大块里就少放几个，`T` 小块里多放几个。⚠️ 这个 512 是 libstdc++ 的选择，**不是标准要求**，MSVC 和 libc++ 取值都不同——所以这一空答 `sizeof(T)` 才是唯一稳妥的（问的是"按什么切"，不是"切多少字节"）。
+
+**② 两段式定位**：`pos / kBlock` 得块号，`pos % kBlock` 得块内偏移。这也是 deque 随机访问 O(1) 的原因——一次除法加一次取模，不用遍历。
+
+**③ 为什么 `&d[0]` 不能当连续数组用？**
+`map_[head_]` 给出的是一个块的起始地址，但 `d[0]` 的下一个元素可能在同一块里，也可能在**下一块**——而下一块跟这一块在内存里毫无关系。`feed(&d[0], n)` 按"连续 n 个元素"去读，跨块那一刻就开始读别人的内存。
+
+**四种能力，三种容器，差别很大**：
+
+| 能力 | vector | deque | list |
+|---|---|---|---|
+| 随机访问 O(1) | 是 | 是 | 否 |
+| 内存连续（可传 C API） | 是 | 否 | 否 |
+| 两端插入均摊 O(1) | 仅尾部 | 是 | 是 |
+| 插入后老迭代器仍有效 | 否 | 否 | 是 |
+
+**可迁移规则**：需要"连续内存"时只有 `vector` / `array` / `string` 三个选项。deque 的 `operator[]` 返回引用，取地址当然合法——**合法不等于连续**，这个坑编译期查不出来。''',
+
+    167: '''**核心只有一句话**：`::operator new` 借来的是**字节**，不是**对象**。构造和析构都得你自己点名。
+
+**扩容四步**（少一步就出问题）：
+
+```cpp
+void reserve(std::size_t n) {
+    if (n <= cap_) return;
+    T* fresh = static_cast<T*>(::operator new(n * sizeof(T)));   // ① 原始内存
+
+    for (std::size_t i = 0; i < size_; ++i)                      // ② 搬过去（构造）
+        new (fresh + i) T(std::move_if_noexcept(data_[i]));
+
+    for (std::size_t i = 0; i < size_; ++i) data_[i].~T();        // ③ 销毁旧元素
+    ::operator delete(data_);                                    // ④ 只归还字节
+
+    data_ = fresh;
+    cap_  = n;
+}
+```
+
+**三个最容易错的地方**：
+
+1. **用 `new T[n]` 拿内存**：它会构造 n 个元素，于是"容量"里全是活对象——测试里 `Tracked::alive` 会等于 capacity 而不是 size。这就是 `size` 与 `capacity` 在实现层面为什么必须分开：一个数"活了几个"，一个数"能放几个"。
+2. **只 `delete[]` 不逐个析构**：`::operator delete` 不调析构函数，元素里持有的资源（`string` 的堆内存、文件句柄）全部泄漏。
+3. **搬运用赋值而不是构造**：目标位置上是未初始化的字节，只能 placement new，不能 `fresh[i] = data_[i]`。
+
+**`move_if_noexcept` 是干什么的**：T 的移动构造是 `noexcept` 时才真移动，否则退化成拷贝。理由很硬——移动途中抛异常，源对象已经被改了一半又没搬成功，原容器就废了；拷贝失败则源对象完好，可以直接把异常抛给调用者。`vector` 因此能给出**强异常保证**。
+
+**这一关真正想让你记住的**：`&v[0]` 在扩容后变了。所有指向旧 buffer 的迭代器、指针、引用，从 `::operator delete` 那一行起就全部指向已释放内存——入门那几道「迭代器失效」的选择题，失效的**物理原因就是你刚刚亲手写下的这四步**。''',
+
+    168: '''**核心只有一句话**：节点地址从生到死不变，变的只是谁指向谁。
+
+**insert 只改 4 个指针**（`pos` 指向的节点叫 `cur`）：
+
+```cpp
+node* n = new node(v);
+n->prev = cur->prev;         // ① 新节点接上前驱
+n->next = cur;               // ② 新节点接上后继
+cur->prev->next = n;         // ③ 前驱改指向新节点
+cur->prev = n;               // ④ 后继改指向新节点
+++size_;
+return iterator(n);
+```
+
+因为只改指针，**其他节点的地址一个字节都没动** ⇒ 指向它们的迭代器、指针、引用继续有效。这就是阅读 2 那道题的实测版。
+
+**哨兵节点的价值**：把「空表插入」「头部插入」「尾部插入」「末尾删除」四种边界统一成一种——所有位置都有一个合法的前驱和后继，`insert` 再也不用写 `if (pos == head)` 的特判。真实实现（libstdc++）用「基类节点 + 派生节点」来避免给哨兵构造一个 `T`；这里的教学版直接在哨兵里放了个默认构造的 `T`，所以测试里 `Tracked` 的存活数会多 1 个，出了作用域又归 0。
+
+**erase 为什么必须返回下一个**：`erase(pos)` 里那个节点已经被 `delete` 了，`pos` 自己就是野指针。除了返回 `next`，没有别的办法安全地继续遍历——这就是「边遍历边删」在 list 上唯一正确的写法。反过来，`vector::erase` 返回的也是下一个，但**它同时让后面所有迭代器失效**，所以同样的写法在 vector 上照样是 UB。
+
+**顺便回答阅读 2 留下的疑问**：为什么这题在 list 上"能跑"？因为删掉的节点内存还没被复用，`it->next` 读到的还是旧值。换一次分配器、加一层 ASan，或者让别的代码先占那块内存，立刻就炸。**能跑通是运气，不是正确性。**''',
+
+    169: '''**核心只有一句话**：`rehash` 换的是「桶数组」，不是「节点」。
+
+**桶与链**：
+
+```cpp
+node**      buckets_;                 // 桶数组：每个槽存一个链表头
+std::size_t bucketCount_, size_;
+
+std::size_t bucket_of(const K& k) const {
+    return std::hash<K>{}(k) % bucketCount_;   // 取模落到某个桶
+}
+```
+
+500 个键塞进 512 个桶，按鸽巢原理**冲突是必然的**，不是"偶尔发生"。冲突了就挂到同一个桶的链上，查找时先算桶号、再在链上顺序比——所以最坏情况是 O(链长)，这也解释了为什么装填因子一旦超过 1 就必须扩容：链变长，查找就退化成链表。
+
+**rehash 只重挂指针**（这是本题的重点）：
+
+```cpp
+void rehash(std::size_t newCount) {
+    node** fresh = new node*[newCount]();      // 新桶数组，全空
+    for (std::size_t i = 0; i < bucketCount_; ++i) {
+        node* p = buckets_[i];
+        while (p) {
+            node* next = p->next;              // 先存住，下面要改 p->next
+            std::size_t b = std::hash<K>{}(p->key) % newCount;
+            p->next = fresh[b];                // 头插到新桶
+            fresh[b] = p;
+            p = next;
+        }
+    }
+    delete[] buckets_;                         // 只删桶数组，节点一个都不动
+    buckets_ = fresh;
+    bucketCount_ = newCount;
+}
+```
+
+**于是「迭代器失效、引用不失效」这个反直觉结论就有了物理依据**：
+
+| 东西 | 里面存的是什么 | rehash 之后 |
+|---|---|---|
+| 引用 / 指针 / `V*` | 直接指向**节点** | 节点没搬 ⇒ **仍然有效** |
+| 迭代器 | 指向**节点** + 记着**属于哪个桶** | 桶号全变了 ⇒ **失效** |
+
+标准库的迭代器还要靠"桶号"做 `++`（走到链尾要跳到下一个非空桶），所以桶一变它就废了；引用只认节点地址，自然毫发无伤。**入门那道「迭代器死了、元素还活着」的选择题，答案就写在你刚写的这个 while 循环里。**
+
+**erase 的坑**：要删的节点可能正好是链表头，此时必须改 `buckets_[b]` 而不是改前驱的 `next`。漏掉这个分支，链头就永远删不掉。''',
 }
 
 # ---------- 三张表 DDL（与 src/database.cpp initTable 保持一致） ----------
 DDL = """CREATE TABLE IF NOT EXISTS practice_chapters(
     id INT AUTO_INCREMENT PRIMARY KEY,
-    semester VARCHAR(50) NOT NULL DEFAULT '' COMMENT '学期分组',
+    semester VARCHAR(50) NOT NULL DEFAULT '' COMMENT '章节分组',
     title VARCHAR(128) NOT NULL COMMENT '章节标题',
     sort_order INT NOT NULL DEFAULT 0 COMMENT '排序',
     status TINYINT NOT NULL DEFAULT 1 COMMENT '0草稿/1发布'
@@ -8152,7 +11349,9 @@ CREATE TABLE IF NOT EXISTS practice_exercises(
     chapter_id INT NOT NULL COMMENT '所属章节',
     type VARCHAR(10) NOT NULL DEFAULT 'short' COMMENT 'choice/blank/short/boss',
     title VARCHAR(256) NOT NULL COMMENT '题目标题',
-    prompt TEXT NOT NULL COMMENT '题干：写代码=需求(markdown)；选择=题干(markdown)；填空=代码骨架(含______)',
+    prompt TEXT NOT NULL COMMENT '题干：写代码=需求(markdown)；选择=纯代码(markdown)；填空=代码骨架(含______)',
+    question TEXT NULL COMMENT '题目问题/说明(选择题=问题；填空题=说明；代码框外展示)',
+    keep_notes TINYINT NOT NULL DEFAULT 0 COMMENT '1=prompt 里的注释属于代码本体(源码阅读题)，前端不抽成描述',
     sort_order INT NOT NULL DEFAULT 0 COMMENT '章内排序',
     options TEXT NULL COMMENT '选择题选项JSON(非选择题为NULL)',
     answer TEXT NULL COMMENT '选择=正确label(JSON字符串)；填空=答案数组(JSON)；写代码=NULL',
@@ -8191,11 +11390,70 @@ def sql_or_null(s):
     return sql_literal(s)
 
 
+# ---------- 固化题面：把「问题/说明」从 // 注释抽到 question 字段 ----------
+import re as _re
+
+def _strip_comment(line):
+    """去掉一行开头的 // 注释符，返回纯文字（用于把问题/说明从代码框里抽出来）。"""
+    return _re.sub(r'^\s*//\s?', '', line).strip()
+
+def _extract_blank_notes(src):
+    """抽所有 // 注释（整行与行内），代码保留（用于固化 choice/blank 的「问题/说明」）。"""
+    notes = []
+    code = []
+    for line in (src or '').split('\n'):
+        t = line.strip()
+        if t.startswith('//'):
+            n = _strip_comment(line)
+            if n:
+                notes.append(n)
+            continue
+        ci = line.find('//')
+        if ci != -1:
+            before = line[:ci].rstrip()
+            after = line[ci + 2:].strip()
+            if after:
+                notes.append(after)
+            if before.strip():
+                code.append(before)
+        else:
+            code.append(line)
+    return [n for n in notes if n], code
+
+def split_exercise_prompt(prompt, typ):
+    """固化题面：把 choice/blank 的「问题/说明」从 // 注释抽到 question 字段，prompt 只剩纯代码。
+    返回 (question, cleaned_prompt)。
+    - choice：去 ```cpp 围栏 -> 抽所有 // 注释（开头/行内）→ 重新包围栏（无代码则清空 prompt）。
+    - blank：抽所有 // 注释，prompt 保留纯代码（含 ______）。
+    - short/boss：原样返回（question 由调用方置 None）。
+    """
+    if typ == 'choice':
+        raw = (prompt or '').strip()
+        m = _re.match(r'^```[A-Za-z0-9]*\n([\s\S]*?)\n?```$', raw)
+        inner = m.group(1).rstrip('\n') if m else raw
+        notes, code = _extract_blank_notes(inner)
+        if not notes:
+            return '', prompt
+        code_text = '\n'.join(code).rstrip()
+        cleaned = ('```cpp\n' + code_text + '\n```') if code_text.strip() else ''
+        return ' '.join(notes), cleaned
+    if typ == 'blank':
+        notes, code = _extract_blank_notes(prompt)
+        if not notes:
+            return '', prompt
+        return ' '.join(notes), '\n'.join(code).rstrip()
+    return '', prompt
+
+
 # 旧表补列迁移：CREATE TABLE IF NOT EXISTS 只对「不存在的表」建表，**无法给已有表加列**；
 # 所以表结构新增列时，必须在这里补一条幂等迁移（与 src/database.cpp 的 columnExists 迁移对应）。
 COLUMN_MIGRATIONS = [
     ('practice_exercises', 'solution',
      "TEXT NULL COMMENT '题解(思路+参考实现+要点，markdown)' AFTER answer"),
+    ('practice_exercises', 'question',
+     "TEXT NULL COMMENT '题目问题/说明(选择题=问题,填空题=说明)' AFTER prompt"),
+    ('practice_exercises', 'keep_notes',
+     "TINYINT NOT NULL DEFAULT 0 COMMENT '1=prompt 里的注释属于代码本体(源码阅读题)，前端不抽成描述' AFTER question"),
 ]
 
 
@@ -8306,6 +11564,21 @@ def build():
     out.append('-- ---------- 第 3 步：插入题目 ----------')
     for e in EXERCISES:
         typ = e['type']
+        # —— 固化题面：choice/blank 把「问题/说明」抽到 question 字段（独立展示用）；
+        #    prompt 始终保留原始代码（含 // 注释）作为兜底——避免旧后端未下发 question 时描述消失 ——
+        # 优先用题目自带的显式 question（用于 prompt 本就无 // 注释说明的题）。
+        if typ in ('choice', 'blank'):
+            explicit_q = e.get('question')
+            if explicit_q and explicit_q.strip():
+                question_val = explicit_q.strip()
+            else:
+                question_val, _ = split_exercise_prompt(e['prompt'], typ)   # 仅取 question，prompt 用原始值
+            prompt_val = e['prompt']
+        else:
+            question_val = None          # 写代码题无独立问题字段
+            prompt_val = e['prompt']
+        # 1 = prompt 里的注释属于代码本体（源码阅读题），前端不抽成描述
+        keep_notes = 1 if e.get('keep_notes') else 0
         # options / answer 序列化为 JSON；None -> NULL
         options_val = json.dumps(e['options'], ensure_ascii=False) if e.get('options') else None
         answer_val = e.get('answer')
@@ -8323,16 +11596,17 @@ def build():
 
         out.append(
             'INSERT INTO practice_exercises '
-            '(id, chapter_id, type, title, prompt, sort_order, options, answer, solution, '
+            '(id, chapter_id, type, title, prompt, question, keep_notes, sort_order, options, answer, solution, '
             'starter_easy, starter_medium, starter_hard, test_driver, total_cases, time_limit_ms, status) VALUES ('
             f'{e["id"]}, {e["chapter_id"]}, {sql_literal(typ)}, {sql_literal(e["title"])}, '
-            f'{sql_literal(e["prompt"])}, {e["sort_order"]}, '
+            f'{sql_literal(prompt_val)}, {sql_or_null(question_val)}, {keep_notes}, {e["sort_order"]}, '
             f'{sql_or_null(options_val)}, {sql_or_null(answer_val)}, {sql_or_null(solution_val)}, '
             f'{sql_literal(starter_easy)}, {sql_literal(starter_medium)}, '
             f'{sql_literal(starter_hard)}, {sql_or_null(test_driver)}, '
             f'{total_cases}, {time_limit_ms}, 1) '
             'ON DUPLICATE KEY UPDATE chapter_id=VALUES(chapter_id), type=VALUES(type), '
-            'title=VALUES(title), prompt=VALUES(prompt), sort_order=VALUES(sort_order), '
+            'title=VALUES(title), prompt=VALUES(prompt), question=VALUES(question), '
+            'keep_notes=VALUES(keep_notes), sort_order=VALUES(sort_order), '
             'options=VALUES(options), answer=VALUES(answer), solution=VALUES(solution), '
             'starter_easy=VALUES(starter_easy), '
             'starter_medium=VALUES(starter_medium), starter_hard=VALUES(starter_hard), '

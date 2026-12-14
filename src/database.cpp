@@ -232,6 +232,7 @@ void DataBase::initTable()
             topic VARCHAR(100) NOT NULL DEFAULT '' COMMENT '文章主题',
             status VARCHAR(20) NOT NULL DEFAULT 'published' COMMENT '文章状态: published/draft',
             likes INT NOT NULL DEFAULT 0 COMMENT '点赞数',
+            views INT NOT NULL DEFAULT 0 COMMENT '浏览量',
             hidden TINYINT NOT NULL DEFAULT 0 COMMENT '是否隐藏（0 显示 / 1 隐藏）',
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
             updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间'
@@ -531,6 +532,8 @@ void DataBase::initTable()
             type VARCHAR(10) NOT NULL DEFAULT 'short' COMMENT 'choice/blank/short/boss',
             title VARCHAR(256) NOT NULL COMMENT '题目标题',
             prompt TEXT NOT NULL COMMENT '题干：写代码=需求；选择=题干；填空=代码骨架(含______)',
+            question TEXT NULL COMMENT '题目问题/说明(选择题=问题；填空题=说明；代码框外展示)',
+            keep_notes TINYINT NOT NULL DEFAULT 0 COMMENT '1=prompt 里的注释属于代码本体(源码阅读题)，前端不抽成描述',
             sort_order INT NOT NULL DEFAULT 0 COMMENT '章内排序',
             options TEXT NULL COMMENT '选择题选项JSON(非选择题为NULL)',
             answer TEXT NULL COMMENT '选择=正确label(JSON字符串)；填空=答案数组(JSON)；写代码=NULL',
@@ -576,6 +579,24 @@ void DataBase::initTable()
             throw std::runtime_error(std::string("补充 solution 列失败：") + mysql_error(conn_));
         }
     }
+    // 旧表迁移：补 question（题目问题/说明）列
+    if (!columnExists("practice_exercises", "question"))
+    {
+        const char* alterQuestion = "ALTER TABLE practice_exercises ADD COLUMN question TEXT NULL COMMENT '题目问题/说明(选择题=问题,填空题=说明)' AFTER prompt";
+        if (mysql_query(conn_, alterQuestion) != 0)
+        {
+            throw std::runtime_error(std::string("补充 question 列失败：") + mysql_error(conn_));
+        }
+    }
+    // 旧表迁移：补 keep_notes（源码阅读题：注释属于代码本体，不抽成描述）
+    if (!columnExists("practice_exercises", "keep_notes"))
+    {
+        const char* alterKeepNotes = "ALTER TABLE practice_exercises ADD COLUMN keep_notes TINYINT NOT NULL DEFAULT 0 COMMENT '1=prompt 里的注释属于代码本体，前端不抽成描述' AFTER question";
+        if (mysql_query(conn_, alterKeepNotes) != 0)
+        {
+            throw std::runtime_error(std::string("补充 keep_notes 列失败：") + mysql_error(conn_));
+        }
+    }
     // 旧表 test_driver 是 NOT NULL，客观题需存 NULL；MODIFY 为可空（幂等，重复执行无害）
     {
         const char* alterDriver = "ALTER TABLE practice_exercises MODIFY COLUMN test_driver TEXT NULL COMMENT '隐藏测试驱动(写代码题,含main)'";
@@ -619,6 +640,16 @@ void DataBase::initTable()
         if (mysql_query(conn_, alterSql) != 0)
         {
             throw std::runtime_error(std::string("补充 hidden 列失败：") + mysql_error(conn_));
+        }
+    }
+
+    // 兼容旧表：若 posts 缺少 views 列，则补充（文章浏览量）
+    if (!columnExists("posts", "views"))
+    {
+        const char* alterSql = "ALTER TABLE posts ADD COLUMN views INT NOT NULL DEFAULT 0 COMMENT '浏览量' AFTER likes";
+        if (mysql_query(conn_, alterSql) != 0)
+        {
+            throw std::runtime_error(std::string("补充 views 列失败：") + mysql_error(conn_));
         }
     }
 
@@ -692,9 +723,9 @@ crow::json::wvalue DataBase::getPosts(const std::string& status)
     crow::json::wvalue result;
     std::vector<crow::json::wvalue> posts;
 
-    std::string sql = "SELECT p.id, p.title, p.content, p.summary, p.author, p.author_id, p.topic, p.theme, p.status, p.likes, p.created_at, p.updated_at, "
+    std::string sql = "SELECT p.id, p.title, p.content, p.summary, p.author, p.author_id, p.topic, p.theme, p.status, p.likes, p.views, p.created_at, p.updated_at, "
         "(SELECT COUNT(*) FROM comments c WHERE c.post_id=p.id AND c.hidden=0) AS comment_count "
-        "FROM posts p WHERE p.status='" + status + "' AND p.hidden=0 ORDER BY p.updated_at DESC";
+        "FROM posts p WHERE p.status='" + status + "' AND p.hidden=0 ORDER BY p.updated_at DESC, p.id DESC";
 
     if (mysql_query(conn_, sql.c_str()) != 0)
     {
@@ -720,9 +751,10 @@ crow::json::wvalue DataBase::getPosts(const std::string& status)
             post["theme"] = row[7] ? row[7] : "";
             post["status"] = row[8] ? row[8] : "";
             post["likes"] = row[9] ? std::stoi(row[9]) : 0;
-            post["created_at"] = row[10] ? row[10] : "";
-            post["updated_at"] = row[11] ? row[11] : "";
-            post["comment_count"] = row[12] ? std::stoi(row[12]) : 0;
+            post["views"] = row[10] ? std::stoi(row[10]) : 0;
+            post["created_at"] = row[11] ? row[11] : "";
+            post["updated_at"] = row[12] ? row[12] : "";
+            post["comment_count"] = row[13] ? std::stoi(row[13]) : 0;
             posts.push_back(std::move(post));
         }
         mysql_free_result(res);
@@ -748,7 +780,7 @@ crow::json::wvalue DataBase::getHiddenPosts(bool isMain, int adminId)
     {
         sql += " AND author_id=" + std::to_string(adminId);
     }
-    sql += " ORDER BY updated_at DESC";
+    sql += " ORDER BY updated_at DESC, id DESC";
 
     if (mysql_query(conn_, sql.c_str()) != 0)
     {
@@ -794,7 +826,7 @@ crow::json::wvalue DataBase::getPostById(int id, bool isMain, int adminId)
     checkConnection();
 
     crow::json::wvalue result;
-    std::string sql = "SELECT id, title, content, summary, author, author_id, topic, theme, status, likes, hidden, created_at, updated_at FROM posts WHERE id=" + std::to_string(id);
+    std::string sql = "SELECT id, title, content, summary, author, author_id, topic, theme, status, likes, views, hidden, created_at, updated_at FROM posts WHERE id=" + std::to_string(id);
 
     if (mysql_query(conn_, sql.c_str()) != 0)
     {
@@ -817,7 +849,7 @@ crow::json::wvalue DataBase::getPostById(int id, bool isMain, int adminId)
 
     MYSQL_ROW row = mysql_fetch_row(res);
     int authorId = row[5] ? std::stoi(row[5]) : 0;
-    bool hidden = row[10] && std::stoi(row[10]) != 0;
+    bool hidden = row[11] && std::stoi(row[11]) != 0;
 
     // 隐藏的文章，仅作者本人或主管理员可见
     if (hidden && !(isMain || (adminId > 0 && adminId == authorId)))
@@ -839,9 +871,10 @@ crow::json::wvalue DataBase::getPostById(int id, bool isMain, int adminId)
     post["theme"] = row[7] ? row[7] : "";
     post["status"] = row[8] ? row[8] : "";
     post["likes"] = row[9] ? std::stoi(row[9]) : 0;
+    post["views"] = row[10] ? std::stoi(row[10]) : 0;
     post["hidden"] = hidden;
-    post["created_at"] = row[11] ? row[11] : "";
-    post["updated_at"] = row[12] ? row[12] : "";
+    post["created_at"] = row[12] ? row[12] : "";
+    post["updated_at"] = row[13] ? row[13] : "";
     mysql_free_result(res);
 
     result["post"] = std::move(post);
@@ -1058,7 +1091,7 @@ crow::json::wvalue DataBase::setPostHidden(int id, int hidden)
         return result;
     }
 
-    const char* sql = "UPDATE posts SET hidden=? WHERE id=?";
+    const char* sql = "UPDATE posts SET hidden=?, updated_at = updated_at WHERE id=?";
     if (mysql_stmt_prepare(stmt, sql, std::strlen(sql)) != 0)
     {
         result["success"] = false;
@@ -1109,7 +1142,7 @@ crow::json::wvalue DataBase::changeLikes(int id, int delta)
         return result;
     }
 
-    const char* sql = "UPDATE posts SET likes = GREATEST(likes + ?, 0) WHERE id=?";
+    const char* sql = "UPDATE posts SET likes = GREATEST(likes + ?, 0), updated_at = updated_at WHERE id=?";
     if (mysql_stmt_prepare(stmt, sql, std::strlen(sql)) != 0)
     {
         result["success"] = false;
@@ -1161,6 +1194,50 @@ crow::json::wvalue DataBase::changeLikes(int id, int delta)
             }
             result["success"] = true;
         }
+    }
+    mysql_stmt_close(stmt);
+    return result;
+}
+
+// 文章浏览量 +1（公开，无需登录；幂等性由前端按会话去重保证）
+crow::json::wvalue DataBase::incrementPostViews(int id)
+{
+    std::lock_guard<std::mutex> lock(mtx_);
+    checkConnection();
+
+    crow::json::wvalue result;
+    MYSQL_STMT* stmt = mysql_stmt_init(conn_);
+    if (!stmt)
+    {
+        result["success"] = false;
+        result["message"] = "mysql_stmt_init 失败";
+        return result;
+    }
+
+    const char* sql = "UPDATE posts SET views = views + 1, updated_at = updated_at WHERE id=?";
+    if (mysql_stmt_prepare(stmt, sql, std::strlen(sql)) != 0)
+    {
+        result["success"] = false;
+        result["message"] = mysql_stmt_error(stmt);
+        mysql_stmt_close(stmt);
+        return result;
+    }
+
+    MYSQL_BIND bind[1];
+    std::memset(bind, 0, sizeof(bind));
+    bind[0].buffer_type = MYSQL_TYPE_LONG;
+    bind[0].buffer = (void*)&id;
+    mysql_stmt_bind_param(stmt, bind);
+
+    if (mysql_stmt_execute(stmt) != 0)
+    {
+        result["success"] = false;
+        result["message"] = mysql_stmt_error(stmt);
+    }
+    else
+    {
+        // 文章不存在（affected=0）不视为错误，静默忽略
+        result["success"] = true;
     }
     mysql_stmt_close(stmt);
     return result;
@@ -1858,7 +1935,7 @@ void DataBase::backfillLegacyPosts()
     std::vector<char> nickEsc(mainNick.length() * 2 + 1);
     mysql_real_escape_string(conn_, nickEsc.data(), mainNick.c_str(), static_cast<unsigned long>(mainNick.length()));
     std::string sql = "UPDATE posts SET author_id=" + std::to_string(mainId) +
-        ", author='" + std::string(nickEsc.data()) + "' WHERE author_id=0";
+        ", author='" + std::string(nickEsc.data()) + "', updated_at = updated_at WHERE author_id=0";
     if (mysql_query(conn_, sql.c_str()) != 0)
     {
         throw std::runtime_error(std::string("历史文章归属主管理员失败：") + mysql_error(conn_));
@@ -1945,7 +2022,7 @@ crow::json::wvalue DataBase::deleteAdmin(int id)
             std::vector<char> nickEsc(mainNick.length() * 2 + 1);
             mysql_real_escape_string(conn_, nickEsc.data(), mainNick.c_str(), static_cast<unsigned long>(mainNick.length()));
             std::string upd = "UPDATE posts SET author_id=" + std::to_string(mainId) +
-                ", author='" + std::string(nickEsc.data()) + "' WHERE author_id=" + std::to_string(id);
+                ", author='" + std::string(nickEsc.data()) + "', updated_at = updated_at WHERE author_id=" + std::to_string(id);
             mysql_query(conn_, upd.c_str());
         }
     }
@@ -2106,7 +2183,7 @@ crow::json::wvalue DataBase::updateProfile(int adminId, const std::string& nickn
     MYSQL_STMT* stmt2 = mysql_stmt_init(conn_);
     if (stmt2)
     {
-        const char* sql2 = "UPDATE posts SET author=? WHERE author_id=?";
+        const char* sql2 = "UPDATE posts SET author=?, updated_at = updated_at WHERE author_id=?";
         if (mysql_stmt_prepare(stmt2, sql2, std::strlen(sql2)) == 0)
         {
             MYSQL_BIND b2[2];
@@ -2331,17 +2408,24 @@ int DataBase::ensureDailyQuestion(const std::string& date)
 
     const size_t startIdx = static_cast<size_t>((dayIndex / n) % static_cast<long>(pool.size()));
 
-    // 5. 防重兜底：轮转的映射依赖「当前的分类集合」（dayIndex % n 与 dayIndex / n），
-    //    所以题库一旦增删分类或改名，整个映射就会整体错位，可能算出与前几天相同的题。
-    //    实测踩过：题库从 46 道扩到 500 道（分类 5 → 8）后，新旧映射恰好都落到
-    //    MySQL 分类里 id 最小的那道，连续两天同一题。
-    //    这里在类内从原位置向后线性探测，跳过最近 7 天已经排过的题；
-    //    池子比窗口还小时必然无解，就保持原位置那一题（不阻塞出题）。
-    //    只查 d < date 的历史，所以不会受「今天已写库」影响，同一天多次调用结果一致。
-    std::set<int> recent;
+    // 5. 类内去重：从该分类里挑「还没出过」的题。
+    //
+    //    不能只避让「最近 N 天」——这是踩过的坑。轮转对同一分类是每 n 天前进一道，
+    //    所以「顺延一位」抢到的恰好是**下一轮**要用的那道：
+    //      10-11 (dayIndex 2) 本该 pool[0]=11，与 10-10 重复 → 顺延成 pool[1]=12；
+    //      10-19 (dayIndex 10 = 2+8) 本来就该取 pool[1]=12 → 8 天后原地撞车。
+    //    窗口调到 8 天也没用，只要顺延，就一定侵占未来某一天。
+    //
+    //    所以改成「排除该分类下所有排过的题」，从 startIdx 起找第一道没出过的：
+    //    同类在一轮（题数 × n 天）之内绝不重复，也不再依赖 dayIndex/n 精确对齐
+    //    —— 题库增删分类不会打乱已出题的记录。
+    //    题太少的分类排完一轮后无解，退回原来的轮转位置（不阻塞出题）。
+    //    只查 d < date 的历史，所以不受「今天已写库」影响，同一天多次调用结果一致。
+    std::set<int> used;
     {
-        std::string sql = "SELECT question_id FROM daily_questions WHERE d < " + sqlQuote(conn_, date) +
-                          " ORDER BY d DESC LIMIT 7";
+        std::string sql = "SELECT dq.question_id FROM daily_questions dq "
+                          "JOIN questions q ON q.id=dq.question_id "
+                          "WHERE dq.d < " + sqlQuote(conn_, date) + " AND q.category=" + sqlQuote(conn_, category);
         if (mysql_query(conn_, sql.c_str()) == 0)
         {
             MYSQL_RES* res = mysql_store_result(conn_);
@@ -2350,7 +2434,7 @@ int DataBase::ensureDailyQuestion(const std::string& date)
                 MYSQL_ROW row;
                 while ((row = mysql_fetch_row(res)))
                 {
-                    if (row[0]) recent.insert(std::atoi(row[0]));
+                    if (row[0]) used.insert(std::atoi(row[0]));
                 }
                 mysql_free_result(res);
             }
@@ -2361,7 +2445,7 @@ int DataBase::ensureDailyQuestion(const std::string& date)
     for (size_t step = 0; step < pool.size(); ++step)
     {
         const int candidate = pool[(startIdx + step) % pool.size()];
-        if (recent.find(candidate) == recent.end())
+        if (used.find(candidate) == used.end())
         {
             picked = candidate;
             break;
@@ -3133,7 +3217,7 @@ crow::json::wvalue DataBase::getPracticeExercise(int id)
 
     crow::json::wvalue result;
 
-    std::string sql = "SELECT id, chapter_id, type, title, prompt, options, starter_easy, starter_medium, starter_hard, solution "
+    std::string sql = "SELECT id, chapter_id, type, title, prompt, question, keep_notes, options, starter_easy, starter_medium, starter_hard, solution "
                       "FROM practice_exercises WHERE status=1 AND id=" + std::to_string(id);
     if (mysql_query(conn_, sql.c_str()) != 0)
     {
@@ -3162,23 +3246,27 @@ crow::json::wvalue DataBase::getPracticeExercise(int id)
     result["type"] = row[2] ? row[2] : "";
     result["title"] = row[3] ? row[3] : "";
     result["prompt"] = row[4] ? row[4] : "";
+    // 选择题/填空题的「问题/说明」（代码框外展示，生成阶段已从 // 注释固化）
+    if (row[5]) result["question"] = row[5];
+    // 1 = prompt 里的注释属于代码本体（源码阅读题），前端不做「注释→描述」抽取
+    result["keep_notes"] = row[6] ? std::atoi(row[6]) : 0;
     // 选择题下发选项（不含答案）；客观题不返回 answer，判定在服务端做
-    if (row[5]) result["options"] = row[5];
+    if (row[7]) result["options"] = row[7];
     // 题解（公开下发，前端折叠展示）
-    if (row[9]) result["solution"] = row[9];
+    if (row[11]) result["solution"] = row[11];
 
     crow::json::wvalue tiers;
     crow::json::wvalue easy;
     easy["label"] = "入门";
-    easy["starter"] = row[6] ? row[6] : "";
+    easy["starter"] = row[8] ? row[8] : "";
     tiers["easy"] = std::move(easy);
     crow::json::wvalue medium;
     medium["label"] = "进阶";
-    medium["starter"] = row[7] ? row[7] : "";
+    medium["starter"] = row[9] ? row[9] : "";
     tiers["medium"] = std::move(medium);
     crow::json::wvalue hard;
     hard["label"] = "挑战";
-    hard["starter"] = row[8] ? row[8] : "";
+    hard["starter"] = row[10] ? row[10] : "";
     tiers["hard"] = std::move(hard);
     result["tiers"] = std::move(tiers);
 

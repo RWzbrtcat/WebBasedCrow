@@ -4,6 +4,9 @@
 
 const API_BASE = '/api';
 
+// 浏览量眼睛图标（内联 SVG，与列表页风格一致）
+const VIEW_ICON = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
+
 let currentPostId = null;
 let currentLikes = 0;
 let liked = false;
@@ -98,6 +101,7 @@ async function loadPost(id) {
         const isMain = !!(authData && authData.is_main);
         const adminId = Number(authData && authData.admin_id) || 0;
         if (postData.success) {
+            recordView(id);
             renderPost(postData.post, authed, isMain, adminId);
         } else {
             showNotFound(postData.message || '文章不存在');
@@ -120,6 +124,16 @@ async function loadPost(id) {
     }
 }
 
+// 记录一次浏览：同一标签页会话内只计一次（sessionStorage 去重），失败静默
+function recordView(id) {
+    try {
+        const key = `viewed_post_${id}`;
+        if (sessionStorage.getItem(key)) return;
+        sessionStorage.setItem(key, '1');
+        fetch(`${API_BASE}/posts/${id}/view`, { method: 'POST' }).catch(() => { /* 忽略 */ });
+    } catch (e) { /* 忽略存储失败 */ }
+}
+
 function renderPost(post, authed, isMain, adminId) {
     document.title = `${post.title} · LazyCat's Blog`;
 
@@ -128,9 +142,10 @@ function renderPost(post, authed, isMain, adminId) {
     liked = isLiked(post.id);
     isAdmin = authed;
 
-    const updated = post.updated_at && post.updated_at !== post.created_at
-        ? `<span class="sep">·</span><span>更新于 ${formatDate(post.updated_at)}</span>`
-        : '';
+    // 与列表页一致的日期语义：更新过就显示更新时间，否则显示发布时间
+    const isUpdated = !!(post.updated_at && post.updated_at !== post.created_at);
+    const dateLabel = isUpdated ? '更新于' : '发布于';
+    const dateHtml = `<span>${dateLabel} ${formatDate(isUpdated ? post.updated_at : post.created_at)}</span>`;
 
     const topic = (post.topic || '').trim();
     const topicBadge = topic
@@ -141,6 +156,9 @@ function renderPost(post, authed, isMain, adminId) {
         ? `<span class="post-theme">${escapeHtml(theme)}</span>`
         : '';
 
+    const views = Number(post.views) || 0;
+    const viewsHtml = `<span class="post-views">${VIEW_ICON}<span>${views} 次浏览</span></span>`;
+
     document.getElementById('postDetail').innerHTML = `
         <article class="post-full">
             <h1 class="post-title">${escapeHtml(post.title)}</h1>
@@ -149,23 +167,148 @@ function renderPost(post, authed, isMain, adminId) {
                 ${themeBadge}
                 <span>${escapeHtml(post.author || '匿名')}</span>
                 <span class="sep">·</span>
-                <span>${formatDate(post.created_at)}</span>
-                ${updated}
+                ${viewsHtml}
+                <span class="sep">·</span>
+                ${dateHtml}
             </div>
             ${post.hidden ? '<div class="post-hidden-banner">此文章已隐藏，仅作者与管理员可见</div>' : ''}
             <div class="post-content markdown-body" id="postContent"></div>
         </article>
     `;
 
-    renderMarkdownInto(document.getElementById('postContent'), post.content);
-    bindInternalLinks(document.getElementById('postContent'));
+    const contentEl = document.getElementById('postContent');
+    renderMarkdownInto(contentEl, post.content);
+    enhanceCodeBlocks(contentEl);
+    enhanceTables(contentEl);
+    appendPostFooter(contentEl);
+    bindInternalLinks(contentEl);
     buildPostToc();
+    attachReadingProgress();
 
     const canEdit = authed && (isMain || Number(post.author_id) === adminId);
     renderPostAdminActions(post, canEdit);
     document.getElementById('floatingActions').hidden = false;
     bindPostInteractions();
     loadComments();
+}
+
+// ===== 正文增强：代码块 / 表格 / 文末标记 / 阅读进度 =====
+// 这些装饰只在详情页做，不动 markdown.js —— 编辑器预览的 DOM 会被每次输入全量重建，
+// 多包一层容器会干扰 data-offset 锚点与滚动跟随的坐标计算。
+
+// 代码块：右上角常驻语言标签，hover 时淡出并换成一键复制按钮
+function enhanceCodeBlocks(root) {
+    if (!root) return;
+    root.querySelectorAll('pre').forEach((pre) => {
+        if (pre.parentElement && pre.parentElement.classList.contains('code-block')) return;
+        const code = pre.querySelector('code');
+        if (!code) return;
+        // Mermaid 稍后会被 renderMermaidBlocks 替换成 .mermaid-block，包一层只会剩个空壳
+        if (/(^|\s)(language|lang)-mermaid(\s|$)/.test(code.className)) return;
+
+        // hljs 高亮后 class 形如 "hljs language-cpp"，取第一个语言标记即可
+        const matched = code.className.match(/(?:language|lang)-([\w+#.-]+)/);
+        const lang = matched ? matched[1] : '';
+
+        const wrap = document.createElement('div');
+        wrap.className = 'code-block';
+        pre.parentNode.insertBefore(wrap, pre);
+        wrap.appendChild(pre);
+
+        if (lang) {
+            const tag = document.createElement('span');
+            tag.className = 'code-lang';
+            tag.textContent = lang;
+            tag.setAttribute('aria-hidden', 'true');
+            wrap.appendChild(tag);
+        }
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'code-copy';
+        btn.textContent = '复制';
+        btn.setAttribute('aria-label', '复制代码');
+        btn.addEventListener('click', () => copyCode(btn, code));
+        wrap.appendChild(btn);
+    });
+}
+
+// 复制代码：优先异步剪贴板（https/localhost），失败退回 execCommand 以便 http 下也能用
+async function copyCode(btn, code) {
+    const text = String(code.innerText || '').replace(/\n+$/, '');
+    let ok = false;
+    if (navigator.clipboard && window.isSecureContext) {
+        try {
+            await navigator.clipboard.writeText(text);
+            ok = true;
+        } catch (e) {
+            ok = false;
+        }
+    }
+    if (!ok) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.cssText = 'position:fixed;top:-1000px;left:0;opacity:0;';
+        document.body.appendChild(ta);
+        ta.select();
+        try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+        ta.remove();
+    }
+
+    btn.textContent = ok ? '已复制' : '复制失败';
+    btn.classList.toggle('ok', ok);
+    clearTimeout(btn._resetTimer);
+    btn._resetTimer = setTimeout(() => {
+        btn.textContent = '复制';
+        btn.classList.remove('ok');
+    }, 1600);
+}
+
+// 表格外包一层滚动容器：窄表格撑满、宽表格横向滚动，
+// 不再出现「表格自己 display:block，右边空一大块」的老问题
+function enhanceTables(root) {
+    if (!root) return;
+    root.querySelectorAll('table').forEach((table) => {
+        if (table.parentElement && table.parentElement.classList.contains('table-wrap')) return;
+        const wrap = document.createElement('div');
+        wrap.className = 'table-wrap';
+        table.parentNode.insertBefore(wrap, table);
+        wrap.appendChild(table);
+    });
+}
+
+// 文末收束标记，避免正文「戛然而止」
+function appendPostFooter(root) {
+    if (!root || root.querySelector('.post-end')) return;
+    const end = document.createElement('div');
+    end.className = 'post-end';
+    const span = document.createElement('span');
+    span.textContent = '全文完';
+    end.appendChild(span);
+    root.appendChild(end);
+}
+
+// 顶部阅读进度条：用 transform:scaleX 走合成层，比改 width 少一次重排。
+// 不用 rAF 调度 —— scroll 事件本身已被浏览器按帧节流，而 rAF 在后台标签页 /
+// 不渲染的文档里会停摆，那样进度条会彻底不更新。
+function attachReadingProgress() {
+    const bar = document.getElementById('readProgress');
+    if (!bar) return;
+    let max = -1;
+    const update = () => {
+        const doc = document.documentElement;
+        // 内容可能因为图片 / 字体延迟加载而变高，这里顺手校正分母
+        const current = doc.scrollHeight - doc.clientHeight;
+        if (current !== max) max = current;
+        const ratio = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+        bar.style.transform = 'scaleX(' + ratio + ')';
+    };
+    update();
+    window.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update, { passive: true });
+    // 图片加载完页面会变长，补一次校正
+    setTimeout(update, 800);
 }
 
 // ===== 左侧文章目录（TOC） =====
@@ -177,7 +320,9 @@ function buildPostToc() {
     const content = document.getElementById('postContent');
     if (!box || !list || !content) return;
 
-    const heads = Array.from(content.querySelectorAll('h1, h2, h3'))
+    // 收录全部六级标题：此前只取 h1~h3，导致文章里的 #### 标题在正文可见却在目录里
+    // 「不显示」，与编辑器大纲（h1~h6）不一致。层级靠 .post-toc-level-N 的缩进区分。
+    const heads = Array.from(content.querySelectorAll('h1, h2, h3, h4, h5, h6'))
         .filter((h) => h.id && h.textContent.trim());
 
     // 标题少于 2 个时目录没有意义：隐藏侧栏，正文回到居中单列
