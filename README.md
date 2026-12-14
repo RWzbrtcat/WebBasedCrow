@@ -780,7 +780,7 @@ journalctl -u blog.service -n 40 --no-pager | grep 字符集   # 期望 results=
 | PUT | `/api/password` | 修改密码（强制下线） | 登录 |
 | GET/POST | `/api/admins` | 管理员列表 / 新增 | 主管理员 |
 | DELETE | `/api/admins/<id>` | 删除管理员 | 主管理员 |
-| GET | `/api/posts` | 已发布且未隐藏的文章列表 | 公开 |
+| GET | `/api/posts` | 已发布且未隐藏的文章列表（按更新时间倒序，一次返回全部；`/posts` 页在前端每页显示 10 篇并分页） | 公开 |
 | GET | `/api/drafts` `/api/hidden` | 草稿 / 隐藏文章 | 登录 |
 | POST | `/api/posts` | 新建文章 | 登录 |
 | GET | `/api/posts/<id>` | 详情（未登录看不到草稿/隐藏） | 公开 |

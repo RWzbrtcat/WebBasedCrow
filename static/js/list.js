@@ -16,6 +16,12 @@ let currentTheme = 'all';  // 当前选中的主题（'all' 表示未按主题�
 let topicsData = [];   // 站长维护的专栏列表 [{ id, name }]
 let isAdmin = false;
 
+// 文章列表分页（仅 /posts 生效；草稿页与隐藏页不分页）
+// 数据仍由后端一次返回，这里只在前端按 updated_at 顺序切成每页 PAGE_SIZE 条。
+const PAGE_SIZE = 10;
+let currentPage = 1;
+let totalPages = 1;
+
 // 点赞 / 评论统计小图标（内联 SVG，避免依赖 emoji 字体）
 const LIKE_ICON = '<svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>';
 const COMMENT_ICON = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>';
@@ -62,6 +68,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (!tab) return;
             currentTopic = tab.dataset.name;
             currentTheme = 'all';
+            currentPage = 1;
             renderTopicTabs();
             renderThemeTabs();
             renderPosts();
@@ -76,6 +83,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             const name = tab.dataset.name;
             // 再次点击已选中的主题可取消，回到该专栏全部
             currentTheme = (currentTheme === name && name !== 'all') ? 'all' : name;
+            currentPage = 1;
             renderThemeTabs();
             renderPosts();
         });
@@ -89,6 +97,21 @@ document.addEventListener('DOMContentLoaded', async () => {
                 e.preventDefault();
                 handleAddTopic();
             }
+        });
+    }
+
+    // 分页控件：点页码 / 上一页 / 下一页后重渲染，并把列表滚回顶部
+    const pager = document.getElementById('postPagination');
+    if (pager) {
+        pager.addEventListener('click', (e) => {
+            const btn = e.target.closest('.page-btn');
+            if (!btn || btn.disabled) return;
+            const target = Number(btn.dataset.page);
+            if (!Number.isInteger(target) || target < 1 || target > totalPages || target === currentPage) return;
+            currentPage = target;
+            renderPosts();
+            const listTop = document.getElementById('postList');
+            if (listTop) listTop.scrollIntoView({ behavior: 'smooth', block: 'start' });
         });
     }
 
@@ -244,6 +267,7 @@ async function loadPosts() {
         const data = await apiRequest(url);
         if (data.success) {
             allPosts = data.posts || [];
+            currentPage = 1;
             if (!IS_DRAFTS) {
                 renderTopicTabs();
                 renderThemeTabs();
@@ -434,11 +458,21 @@ function renderPosts() {
         document.getElementById('pageTitle').textContent = title;
     }
 
+    // 后端已按 updated_at DESC, id DESC 排好序，allPosts 保持该顺序；
+    // 筛选后在此切片即可拿到「最新的 PAGE_SIZE 篇」，草稿页/隐藏页不分页。
     const filtered = allPosts.filter(p => {
         if (currentTopic !== 'all' && (p.topic || '').trim() !== currentTopic) return false;
         if (currentTheme !== 'all' && (p.theme || '').trim() !== currentTheme) return false;
         return true;
     });
+
+    const pagingEnabled = !IS_DRAFTS && !IS_HIDDEN;
+    totalPages = pagingEnabled ? Math.max(1, Math.ceil(filtered.length / PAGE_SIZE)) : 1;
+    if (currentPage > totalPages) currentPage = totalPages;
+    if (currentPage < 1) currentPage = 1;
+    const pagePosts = pagingEnabled
+        ? filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE)
+        : filtered;
 
     if (!filtered.length) {
         if (IS_DRAFTS) {
@@ -466,10 +500,11 @@ function renderPosts() {
                 </div>
             `;
         }
+        renderPagination();
         return;
     }
 
-    list.innerHTML = filtered.map(post => {
+    list.innerHTML = pagePosts.map(post => {
         const topic = (post.topic || '').trim();
         const theme = (post.theme || '').trim();
         const topicBadge = topic
@@ -512,6 +547,52 @@ function renderPosts() {
             </article>
         `;
     }).join('');
+    renderPagination();
+}
+
+// 分页控件：仅 /posts 显示。共 totalPages 页时给出「上一页 / 页码 / 下一页」，
+// 页码过多时只显示当前页附近 7 个 + 首尾，避免刷屏。
+function renderPagination() {
+    const host = document.getElementById('postPagination');
+    if (!host) return;
+    if (!pagingEnabledOnPage() || totalPages <= 1) {
+        host.innerHTML = '';
+        host.hidden = true;
+        return;
+    }
+    host.hidden = false;
+
+    const pageNums = pageNumberList(currentPage, totalPages);
+    let html = `<button type="button" class="page-btn page-nav" data-page="${currentPage - 1}" ${currentPage === 1 ? 'disabled' : ''} aria-label="上一页">‹</button>`;
+    pageNums.forEach((n) => {
+        if (n === '…') {
+            html += '<span class="page-ellipsis">…</span>';
+        } else {
+            html += `<button type="button" class="page-btn${n === currentPage ? ' active' : ''}" data-page="${n}" ${n === currentPage ? 'aria-current="page"' : ''}>${n}</button>`;
+        }
+    });
+    html += `<button type="button" class="page-btn page-nav" data-page="${currentPage + 1}" ${currentPage === totalPages ? 'disabled' : ''} aria-label="下一页">›</button>`;
+    html += `<span class="page-summary">第 ${currentPage} / ${totalPages} 页</span>`;
+    host.innerHTML = html;
+}
+
+function pagingEnabledOnPage() {
+    return !IS_DRAFTS && !IS_HIDDEN;
+}
+
+// 生成页码序列：首尾始终显示，当前页附近最多 3 个，其余用省略号。
+function pageNumberList(current, total) {
+    if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
+    const pages = [1];
+    let start = Math.max(2, current - 2);
+    let end = Math.min(total - 1, current + 2);
+    if (current <= 4) { start = 2; end = 5; }
+    if (current >= total - 3) { start = total - 4; end = total - 1; }
+    if (start > 2) pages.push('…');
+    for (let i = start; i <= end; i++) pages.push(i);
+    if (end < total - 1) pages.push('…');
+    pages.push(total);
+    return pages;
 }
 
 function makeExcerpt(post) {
@@ -566,6 +647,7 @@ async function handleDeleteTopic(id) {
             if (deleted && currentTopic === deleted.name) {
                 currentTopic = 'all';
                 currentTheme = 'all';
+                currentPage = 1;
             }
             showToast('专栏已删除');
             await loadTopics();
