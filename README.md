@@ -297,13 +297,13 @@ WebBasedCrow/
 
 ### 7.5 上传目录
 
-图片上传保存到 `static/uploads/`（首次上传时自动创建）。需保证服务进程对该目录**有写权限**：
+图片上传保存到 `static/uploads/`，文件存储保存到 `static/files/`（均在首次上传时自动创建）。需保证服务进程对这两个目录**有写权限**：
 
 ```bash
-mkdir -p static/uploads && chown -R 运行用户:运行用户 static/uploads
+mkdir -p static/uploads static/files && chown -R 运行用户:运行用户 static/uploads static/files
 ```
 
-> `static/uploads/` 已在 `.gitignore` 中，不会入库。
+> `static/uploads/` 与 `static/files/` 已在 `.gitignore` 中，不会入库。文件列表/下载/删除接口均需登录，且只 access 当前账号自己的文件；文件字节放在 `static/files/`，不经静态路由直接暴露。
 
 ---
 
@@ -320,7 +320,7 @@ sudo git clone <你的仓库地址> WebBasedCrow
 cd WebBasedCrow && sudo git checkout dev-page
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build -j$(nproc)
-mkdir -p static/uploads
+mkdir -p static/uploads static/files
 sudo chown -R wb:wb /home/wb/projects/WebBasedCrow
 ```
 
@@ -476,10 +476,10 @@ mysqldump -u blog -p --databases blogdb > blogdb_$(date +%F).sql
 mysql -u blog -p blogdb < blogdb_2026-09-29.sql
 ```
 
-### 10.2 上传图片备份
+### 10.2 上传文件备份
 
 ```bash
-tar czf uploads_$(date +%F).tar.gz -C /home/wb/projects/WebBasedCrow/static uploads
+tar czf uploads_$(date +%F).tar.gz -C /home/wb/projects/WebBasedCrow/static uploads files
 ```
 
 ### 10.3 定期检查
@@ -524,7 +524,8 @@ WebBasedCrow/
 │   ├── css/                # style.css（全站样式）、highlight.css
 │   ├── js/                 # auth/header/theme/list/post/editor/admin/profile/login/markdown
 │   │                       # daily-common.js（共用工具）+ daily.js + daily-q.js + daily-question.js
-│   └── uploads/            # 上传图片（gitignore）
+│   ├── uploads/            # 上传图片（gitignore）
+│   └── files/              # 文件存储（gitignore，按登录账号隔离）
 ├── tools/                    # 开发辅助脚本
 │   ├── build_preview.py      # 生成 preview*.html 静态预览
 │   ├── repro_list.mjs        # Node 模拟 DOM，回归首页渲染流程
@@ -792,6 +793,9 @@ journalctl -u blog.service -n 40 --no-pager | grep 字符集   # 期望 results=
 | PUT | `/api/comments/<id>` | `hidden` → 隐藏/显示，仅管理员；`content` → 改内容，作者（30 分钟内）或管理员 | 混合 |
 | DELETE | `/api/comments/<id>` | 删除评论及其回复：管理员任意；匿名访客仅限自己发的 | 混合 |
 | POST | `/api/upload` | 上传图片（multipart，字段 `image`） | 登录 |
+| GET/POST | `/api/files` | 文件存储：列表 / 上传（multipart，字段 `file`，单文件 ≤ 50MB），按登录账号隔离；入口在头像菜单「文件存储」 | 登录 |
+| GET | `/api/files/<id>/download` | 下载文件（强制 `attachment`，保留中文文件名） | 登录 |
+| DELETE | `/api/files/<id>` | 删除文件（同时删除磁盘文件与记录） | 登录 |
 | GET/POST | `/api/topics` | 专栏列表 / 新增 | 读公开、写登录 |
 | DELETE | `/api/topics/<id>` | 删除专栏 | 登录 |
 | GET | `/api/settings/background` `/api/settings/theme` | 读取站点背景 / 主题色 | 公开 |

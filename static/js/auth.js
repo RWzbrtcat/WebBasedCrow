@@ -82,6 +82,17 @@ function renderNavAvatar(data, authed) {
         profileItem.href = '/profile';
         profileItem.textContent = '个人资料';
 
+        // 文件存储：打开上传/下载面板（登录后可用）
+        const filesItem = document.createElement('button');
+        filesItem.type = 'button';
+        filesItem.className = 'nav-avatar-menu-item';
+        filesItem.textContent = '文件存储';
+        filesItem.addEventListener('click', () => {
+            closeMenu();
+            const fn = window.__blogFiles && window.__blogFiles.open;
+            if (fn) fn();
+        });
+
         // 个性化：更换背景 / 更换样式（原独立「个性化」按钮并入头像菜单）
         const bgItem = document.createElement('button');
         bgItem.type = 'button';
@@ -98,6 +109,7 @@ function renderNavAvatar(data, authed) {
         logoutItem.textContent = '退出';
 
         menu.appendChild(profileItem);
+        menu.appendChild(filesItem);
         menu.appendChild(bgItem);
         menu.appendChild(themeItem);
 

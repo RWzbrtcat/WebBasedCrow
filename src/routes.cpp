@@ -1,6 +1,7 @@
 #include "routes.h"
 
 #include <chrono>
+#include <cstdio>
 #include <cstdlib>
 #include <fstream>
 #include <mutex>
@@ -95,6 +96,37 @@ std::string normalizeBlankAnswer(std::string s)
         }
     }
     return out;
+}
+
+// 文件存储：单文件上限 50MB，避免异常上传占满磁盘
+const size_t kMaxFileSize = 50ULL * 1024 * 1024;
+
+// 拒绝可在服务器上执行或容易被误执行的扩展名；下载一律 attachment，
+// 这里再挡一层，避免有人把脚本当“文件”存进来。
+bool isBlockedFileExt(const std::string& name)
+{
+    size_t dot = name.find_last_of('.');
+    if (dot == std::string::npos) return false;
+    std::string ext = toLower(name.substr(dot));
+    static const char* blocked[] = {
+        ".exe", ".bat", ".cmd", ".sh", ".php", ".phtml",
+        ".jsp", ".asp", ".aspx", ".cgi"
+    };
+    for (const char* b : blocked)
+    {
+        if (ext == b) return true;
+    }
+    return false;
+}
+
+// 磁盘文件名：时间戳 + 随机串 + 原扩展名，杜绝覆盖与路径穿越
+std::string generateStoredName(const std::string& originalName)
+{
+    std::string ext;
+    size_t dot = originalName.find_last_of('.');
+    if (dot != std::string::npos) ext = toLower(originalName.substr(dot));
+    auto now = std::chrono::system_clock::now().time_since_epoch().count();
+    return std::to_string(now) + "_" + randomHex(6) + ext;
 }
 } // namespace
 
@@ -704,6 +736,168 @@ void setupRoutes(crow::SimpleApp& app, DataBase& db, const std::string& staticDi
             addCorsHeaders(res);
             return res;
         }
+    });
+
+    // ========== 文件存储（登录后可用，按管理员隔离） ==========
+
+    // POST /api/files - 上传文件（multipart/form-data，字段名 file）
+    CROW_ROUTE(app, "/api/files").methods("POST"_method)([&db, staticDir](const crow::request& req){
+        Session s;
+        if (!getSession(req, s)) return unauthorizedResponse();
+
+        crow::json::wvalue result;
+        try
+        {
+            crow::multipart::message msg(req);
+            crow::multipart::part part = msg.get_part_by_name("file");
+            if (part.body.empty())
+            {
+                result["success"] = false;
+                result["message"] = "未找到上传的文件";
+                crow::response res(400, result);
+                addCorsHeaders(res);
+                return res;
+            }
+
+            std::string original = sanitizeFileName(getUploadFilename(part));
+            if (isBlockedFileExt(original))
+            {
+                result["success"] = false;
+                result["message"] = "不允许上传可执行文件或脚本";
+                crow::response res(400, result);
+                addCorsHeaders(res);
+                return res;
+            }
+            if (part.body.size() > kMaxFileSize)
+            {
+                result["success"] = false;
+                result["message"] = "单个文件不能超过 50MB";
+                crow::response res(400, result);
+                addCorsHeaders(res);
+                return res;
+            }
+
+            std::string stored = generateStoredName(original);
+            std::string dir = staticDir + "/files";
+            ensureDir(dir);
+            std::string path = dir + "/" + stored;
+
+            std::ofstream out(path, std::ios::binary);
+            if (!out.is_open())
+            {
+                result["success"] = false;
+                result["message"] = "无法写入文件，请检查 files 目录权限";
+                crow::response res(500, result);
+                addCorsHeaders(res);
+                return res;
+            }
+            out.write(part.body.data(), static_cast<std::streamsize>(part.body.size()));
+            out.close();
+
+            crow::json::wvalue saved = db.addFile(s.adminId, original, stored,
+                                                   static_cast<long long>(part.body.size()),
+                                                   mimeTypeFromFilename(original));
+            bool ok = saved.has("success") && saved["success"].b();
+            if (!ok)
+            {
+                std::remove(path.c_str()); // 落库失败不留孤儿文件
+                result["success"] = false;
+                result["message"] = saved.has("message") ? std::string(saved["message"].s()) : "保存文件记录失败";
+                crow::response res(500, result);
+                addCorsHeaders(res);
+                return res;
+            }
+
+            int fileId = static_cast<int>(saved["id"].i());
+            result["success"] = true;
+            result["id"] = fileId;
+            result["name"] = original;
+            result["size"] = static_cast<long long>(part.body.size());
+            result["download_url"] = "/api/files/" + std::to_string(fileId) + "/download";
+            crow::response res(result);
+            addCorsHeaders(res);
+            return res;
+        }
+        catch (const std::exception& e)
+        {
+            result["success"] = false;
+            result["message"] = std::string("上传失败: ") + e.what();
+            crow::response res(500, result);
+            addCorsHeaders(res);
+            return res;
+        }
+    });
+
+    // GET /api/files - 当前管理员的文件列表
+    CROW_ROUTE(app, "/api/files").methods("GET"_method)([&db](const crow::request& req){
+        Session s;
+        if (!getSession(req, s)) return unauthorizedResponse();
+        crow::response res(db.getFiles(s.adminId));
+        addCorsHeaders(res);
+        return res;
+    });
+
+    // GET /api/files/<id>/download - 下载文件（强制 attachment，按归属校验）
+    CROW_ROUTE(app, "/api/files/<int>/download").methods("GET"_method)([&db, staticDir](const crow::request& req, int id){
+        Session s;
+        if (!getSession(req, s)) return unauthorizedResponse();
+
+        std::string original, stored;
+        if (!db.getFile(id, s.adminId, original, stored))
+        {
+            crow::json::wvalue err;
+            err["success"] = false;
+            err["message"] = "文件不存在";
+            crow::response res(404, err);
+            addCorsHeaders(res);
+            return res;
+        }
+
+        std::string content = readFile(staticDir + "/files/" + stored);
+        if (content.empty())
+        {
+            crow::json::wvalue err;
+            err["success"] = false;
+            err["message"] = "文件已从磁盘移除";
+            crow::response res(404, err);
+            addCorsHeaders(res);
+            return res;
+        }
+
+        // 文件名：ASCII 兜底 + RFC 5987 的 UTF-8 版本（保留中文名）
+        std::string asciiName;
+        for (unsigned char c : original)
+        {
+            asciiName.push_back(c >= 0x20 && c < 0x7f ? static_cast<char>(c) : '_');
+        }
+        crow::response res(content);
+        res.add_header("Content-Type", "application/octet-stream");
+        res.add_header("Content-Disposition",
+                       "attachment; filename=\"" + asciiName + "\"; filename*=UTF-8''" + urlEncode(original));
+        addCorsHeaders(res);
+        return res;
+    });
+
+    // DELETE /api/files/<id> - 删除文件（同时删磁盘文件与记录）
+    CROW_ROUTE(app, "/api/files/<int>").methods("DELETE"_method)([&db, staticDir](const crow::request& req, int id){
+        Session s;
+        if (!getSession(req, s)) return unauthorizedResponse();
+
+        crow::json::wvalue dbres = db.deleteFile(id, s.adminId);
+        bool ok = dbres.has("success") && dbres["success"].b();
+        if (ok)
+        {
+            std::string stored = dbres.has("stored_name") ? std::string(dbres["stored_name"].s()) : "";
+            // stored_name 由服务端生成，仍做一次路径校验，杜绝意外穿越
+            if (!stored.empty() && stored.find('/') == std::string::npos &&
+                stored.find('\\') == std::string::npos)
+            {
+                std::remove((staticDir + "/files/" + stored).c_str());
+            }
+        }
+        crow::response res(dbres);
+        addCorsHeaders(res);
+        return res;
     });
 
     // ========== 每日一题 ==========

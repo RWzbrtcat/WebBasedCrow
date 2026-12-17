@@ -508,6 +508,24 @@ void DataBase::initTable()
         }
     }
 
+    // 文件存储表：记录管理员上传的文件（实际字节存在 static/files/ 下）
+    const char* filesSql = R"(
+        CREATE TABLE IF NOT EXISTS files(
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            admin_id INT NOT NULL COMMENT '所属管理员',
+            original_name VARCHAR(255) NOT NULL COMMENT '原始文件名',
+            stored_name VARCHAR(255) NOT NULL UNIQUE COMMENT '磁盘存储文件名',
+            file_size BIGINT NOT NULL DEFAULT 0 COMMENT '文件字节数',
+            mime_type VARCHAR(100) NOT NULL DEFAULT '' COMMENT 'MIME 类型',
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT '上传时间',
+            INDEX idx_files_admin (admin_id)
+        )ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    )";
+    if (mysql_query(conn_, filesSql) != 0)
+    {
+        throw std::runtime_error(std::string("创建文件存储表失败：") + mysql_error(conn_));
+    }
+
     // ===== 练习闯关：三张表 =====
     // 章节（三学期分组）
     const char* practiceChaptersSql = R"(
@@ -1821,6 +1839,174 @@ crow::json::wvalue DataBase::deleteTopic(int id)
         result["message"] = mysql_stmt_error(stmt);
     }
     mysql_stmt_close(stmt);
+    return result;
+}
+
+// ===== 文件存储 =====
+
+// 列出某管理员上传的文件（ newest first）
+crow::json::wvalue DataBase::getFiles(int adminId)
+{
+    std::lock_guard<std::mutex> lock(mtx_);
+    checkConnection();
+
+    crow::json::wvalue result;
+    std::vector<crow::json::wvalue> files;
+
+    std::string sql = "SELECT id, original_name, file_size, mime_type, created_at "
+                      "FROM files WHERE admin_id=" + std::to_string(adminId) +
+                      " ORDER BY id DESC";
+    if (mysql_query(conn_, sql.c_str()) != 0)
+    {
+        result["success"] = false;
+        result["message"] = mysql_error(conn_);
+        return result;
+    }
+
+    MYSQL_RES* res = mysql_store_result(conn_);
+    if (res)
+    {
+        MYSQL_ROW row;
+        while ((row = mysql_fetch_row(res)))
+        {
+            crow::json::wvalue f;
+            f["id"] = std::stoll(row[0] ? row[0] : "0");
+            f["name"] = row[1] ? row[1] : "";
+            f["size"] = std::stoll(row[2] ? row[2] : "0");
+            f["mime"] = row[3] ? row[3] : "";
+            f["created_at"] = row[4] ? row[4] : "";
+            files.push_back(std::move(f));
+        }
+        mysql_free_result(res);
+    }
+
+    result["files"] = std::move(files);
+    result["success"] = true;
+    return result;
+}
+
+// 写入一条文件记录
+crow::json::wvalue DataBase::addFile(int adminId, const std::string& originalName,
+                                     const std::string& storedName, long long fileSize,
+                                     const std::string& mimeType)
+{
+    std::lock_guard<std::mutex> lock(mtx_);
+    checkConnection();
+
+    crow::json::wvalue result;
+    MYSQL_STMT* stmt = mysql_stmt_init(conn_);
+    if (!stmt)
+    {
+        result["success"] = false;
+        result["message"] = "mysql_stmt_init 失败";
+        return result;
+    }
+
+    const char* sql = "INSERT INTO files (admin_id, original_name, stored_name, file_size, mime_type) "
+                      "VALUES (?, ?, ?, ?, ?)";
+    if (mysql_stmt_prepare(stmt, sql, std::strlen(sql)) != 0)
+    {
+        result["success"] = false;
+        result["message"] = mysql_stmt_error(stmt);
+        mysql_stmt_close(stmt);
+        return result;
+    }
+
+    int owner = adminId;
+    MYSQL_BIND bind[5];
+    std::memset(bind, 0, sizeof(bind));
+    bind[0].buffer_type = MYSQL_TYPE_LONG;
+    bind[0].buffer = (void*)&owner;
+    bind[1].buffer_type = MYSQL_TYPE_STRING;
+    bind[1].buffer = (void*)originalName.c_str();
+    bind[1].buffer_length = originalName.length();
+    bind[2].buffer_type = MYSQL_TYPE_STRING;
+    bind[2].buffer = (void*)storedName.c_str();
+    bind[2].buffer_length = storedName.length();
+    bind[3].buffer_type = MYSQL_TYPE_LONGLONG;
+    bind[3].buffer = (void*)&fileSize;
+    bind[4].buffer_type = MYSQL_TYPE_STRING;
+    bind[4].buffer = (void*)mimeType.c_str();
+    bind[4].buffer_length = mimeType.length();
+    mysql_stmt_bind_param(stmt, bind);
+
+    if (mysql_stmt_execute(stmt) == 0)
+    {
+        result["success"] = true;
+        result["id"] = static_cast<long long>(mysql_stmt_insert_id(stmt));
+    }
+    else
+    {
+        result["success"] = false;
+        result["message"] = mysql_stmt_error(stmt);
+    }
+    mysql_stmt_close(stmt);
+    return result;
+}
+
+// 按 id + 归属读取文件信息（下载前校验用）
+bool DataBase::getFile(int id, int adminId, std::string& originalName, std::string& storedName)
+{
+    std::lock_guard<std::mutex> lock(mtx_);
+    checkConnection();
+
+    std::string sql = "SELECT original_name, stored_name FROM files WHERE id=" +
+                      std::to_string(id) + " AND admin_id=" + std::to_string(adminId);
+    if (mysql_query(conn_, sql.c_str()) != 0) return false;
+
+    MYSQL_RES* res = mysql_store_result(conn_);
+    if (!res) return false;
+    MYSQL_ROW row = mysql_fetch_row(res);
+    if (!row || !row[0] || !row[1])
+    {
+        mysql_free_result(res);
+        return false;
+    }
+    originalName = row[0];
+    storedName = row[1];
+    mysql_free_result(res);
+    return true;
+}
+
+// 删除文件记录；成功时带出 stored_name 供调用方删除磁盘文件
+crow::json::wvalue DataBase::deleteFile(int id, int adminId)
+{
+    std::lock_guard<std::mutex> lock(mtx_);
+    checkConnection();
+
+    crow::json::wvalue result;
+    std::string where = "id=" + std::to_string(id) + " AND admin_id=" + std::to_string(adminId);
+    std::string selectSql = "SELECT stored_name FROM files WHERE " + where;
+    if (mysql_query(conn_, selectSql.c_str()) != 0)
+    {
+        result["success"] = false;
+        result["message"] = mysql_error(conn_);
+        return result;
+    }
+
+    MYSQL_RES* res = mysql_store_result(conn_);
+    MYSQL_ROW row = res ? mysql_fetch_row(res) : nullptr;
+    std::string stored = (row && row[0]) ? row[0] : "";
+    if (res) mysql_free_result(res);
+
+    if (stored.empty())
+    {
+        result["success"] = false;
+        result["message"] = "文件不存在";
+        return result;
+    }
+
+    std::string deleteSql = "DELETE FROM files WHERE " + where;
+    if (mysql_query(conn_, deleteSql.c_str()) != 0)
+    {
+        result["success"] = false;
+        result["message"] = mysql_error(conn_);
+        return result;
+    }
+
+    result["success"] = true;
+    result["stored_name"] = stored;
+    result["message"] = "文件已删除";
     return result;
 }
 

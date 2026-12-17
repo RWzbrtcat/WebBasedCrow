@@ -108,6 +108,14 @@ public:
     crow::json::wvalue addTopic(const std::string& name);
     crow::json::wvalue deleteTopic(int id);
 
+    // ===== 文件存储（按管理员隔离） =====
+    crow::json::wvalue getFiles(int adminId);
+    crow::json::wvalue addFile(int adminId, const std::string& originalName,
+                               const std::string& storedName, long long fileSize,
+                               const std::string& mimeType);
+    bool getFile(int id, int adminId, std::string& originalName, std::string& storedName);
+    crow::json::wvalue deleteFile(int id, int adminId);
+
     // ===== 管理员账号 =====
     crow::json::wvalue addAdmin(const std::string& email, const std::string& password);
     crow::json::wvalue getAdmins();

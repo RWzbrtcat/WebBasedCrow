@@ -7630,3 +7630,248 @@ body.editor-page.editor-focus .editor-card {
         gap: 12px;
     }
 }
+
+/* ========== 文件存储面板（头像菜单入口） ========== */
+.file-modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(0, 0, 0, 0.45);
+}
+
+.file-modal-overlay[hidden] {
+    display: none;
+}
+
+.file-modal {
+    width: 100%;
+    max-width: 560px;
+    max-height: 84vh;
+    display: flex;
+    flex-direction: column;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    box-shadow: var(--shadow-md);
+    overflow: hidden;
+}
+
+.file-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+}
+
+.file-modal-header h3 {
+    margin: 0;
+    font-family: var(--sans);
+    font-size: 1.02rem;
+    font-weight: 700;
+}
+
+.file-modal-close {
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 1.5rem;
+    line-height: 1;
+    cursor: pointer;
+    padding: 0 4px;
+}
+
+.file-modal-close:hover {
+    color: var(--text);
+}
+
+.file-modal-body {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 18px 20px 20px;
+    overflow-y: auto;
+}
+
+.file-dropzone {
+    padding: 20px 16px;
+    border: 1.5px dashed var(--border);
+    border-radius: 10px;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color var(--transition), background var(--transition);
+}
+
+.file-dropzone:hover,
+.file-dropzone.is-dragover {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+}
+
+.file-dropzone.is-busy {
+    opacity: 0.65;
+    cursor: progress;
+}
+
+.file-dropzone-icon {
+    display: block;
+    color: var(--accent);
+    font-size: 1.6rem;
+    line-height: 1;
+}
+
+.file-dropzone-title {
+    margin: 8px 0 4px;
+    color: var(--text);
+    font-size: 0.92rem;
+    font-weight: 600;
+}
+
+.file-dropzone-hint {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 0.78rem;
+}
+
+.file-status {
+    padding: 8px 10px;
+    border-radius: 6px;
+    background: var(--accent-soft);
+    color: var(--accent-dark, var(--accent));
+    font-size: 0.8rem;
+}
+
+.file-status[hidden] {
+    display: none;
+}
+
+.file-status.is-error {
+    background: transparent;
+    color: var(--danger);
+}
+
+.file-list-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    color: var(--text-secondary);
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+.file-list-count {
+    color: var(--text-muted);
+    font-size: 0.78rem;
+    font-weight: 400;
+}
+
+.file-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.file-empty {
+    padding: 20px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text-muted);
+    font-size: 0.85rem;
+    text-align: center;
+}
+
+.file-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--bg);
+}
+
+.file-icon {
+    flex: none;
+    width: 32px;
+    height: 32px;
+    display: grid;
+    place-items: center;
+    border-radius: 6px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-size: 1.1rem;
+}
+
+.file-info {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.file-name {
+    overflow: hidden;
+    color: var(--text);
+    font-size: 0.88rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.file-meta {
+    color: var(--text-muted);
+    font-size: 0.74rem;
+}
+
+.file-actions {
+    display: flex;
+    flex: none;
+    gap: 6px;
+}
+
+.file-download,
+.file-delete {
+    padding: 5px 9px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--surface);
+    color: var(--text-secondary);
+    font-family: var(--sans);
+    font-size: 0.76rem;
+    text-decoration: none;
+    cursor: pointer;
+    transition: color var(--transition), border-color var(--transition), background var(--transition);
+}
+
+.file-download:hover {
+    color: var(--accent);
+    border-color: var(--accent);
+    background: var(--accent-soft);
+}
+
+.file-delete:hover {
+    color: #fff;
+    border-color: var(--danger);
+    background: var(--danger);
+}
+
+@media (max-width: 560px) {
+    .file-modal-overlay {
+        padding: 10px;
+    }
+
+    .file-modal {
+        max-height: 92vh;
+    }
+
+    .file-actions {
+        flex-direction: column;
+    }
+}

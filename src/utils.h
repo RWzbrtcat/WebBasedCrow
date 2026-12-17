@@ -42,6 +42,12 @@ std::string generateImageName(const std::string& originalName);
 // 从 multipart part 中提取原始文件名（来自 Content-Disposition）
 std::string getUploadFilename(const crow::multipart::part& p);
 
+// 净化上传文件名：去路径、去控制字符、替换危险字符，供文件存储使用
+std::string sanitizeFileName(const std::string& name);
+
+// URL 编码（用于 Content-Disposition 的 filename*=UTF-8''）
+std::string urlEncode(const std::string& s);
+
 // 给 response 添加 CORS 头（旧版 Crow 没有中间件）
 void addCorsHeaders(crow::response& res);
 

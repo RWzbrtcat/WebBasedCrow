@@ -164,6 +164,69 @@ std::string getUploadFilename(const crow::multipart::part& p)
     return "";
 }
 
+// 净化上传文件名：只保留最后一段路径，去掉控制字符与 Windows/URL 敏感字符，
+// 并限制在 180 字节内（截断时回退到 UTF-8 边界，避免中文文件名变乱码）。
+std::string sanitizeFileName(const std::string& name)
+{
+    std::string s = name;
+    size_t slash = s.find_last_of("/\\");
+    if (slash != std::string::npos) s = s.substr(slash + 1);
+
+    std::string out;
+    out.reserve(s.size());
+    for (unsigned char c : s)
+    {
+        if (c < 0x20 || c == 0x7f) continue;
+        if (c == '<' || c == '>' || c == ':' || c == '"' ||
+            c == '|' || c == '?' || c == '*')
+        {
+            out.push_back('_');
+        }
+        else
+        {
+            out.push_back(static_cast<char>(c));
+        }
+    }
+
+    // 去掉开头的点与空白，避免生成隐藏文件
+    size_t begin = out.find_first_not_of(" .");
+    if (begin == std::string::npos) return "file";
+    out = out.substr(begin);
+
+    if (out.size() > 180)
+    {
+        size_t cut = 180;
+        while (cut > 0 && (static_cast<unsigned char>(out[cut]) & 0xC0) == 0x80) --cut;
+        out = out.substr(0, cut);
+    }
+    return out.empty() ? "file" : out;
+}
+
+// URL 编码（保留 RFC 3986 未保留字符）
+std::string urlEncode(const std::string& s)
+{
+    static const char hex[] = "0123456789ABCDEF";
+    std::string out;
+    out.reserve(s.size() * 3);
+    for (unsigned char c : s)
+    {
+        bool safe = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
+                    (c >= '0' && c <= '9') || c == '-' || c == '_' ||
+                    c == '.' || c == '~';
+        if (safe)
+        {
+            out.push_back(static_cast<char>(c));
+        }
+        else
+        {
+            out.push_back('%');
+            out.push_back(hex[(c >> 4) & 0xF]);
+            out.push_back(hex[c & 0xF]);
+        }
+    }
+    return out;
+}
+
 // 辅助函数：给 response 添加 CORS 头（旧版 Crow 没有中间件）
 void addCorsHeaders(crow::response& res)
 {
