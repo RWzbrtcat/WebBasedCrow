@@ -797,18 +797,23 @@ void setupRoutes(crow::SimpleApp& app, DataBase& db, const std::string& staticDi
             crow::json::wvalue saved = db.addFile(s.adminId, original, stored,
                                                    static_cast<long long>(part.body.size()),
                                                    mimeTypeFromFilename(original));
-            bool ok = saved.has("success") && saved["success"].b();
+            // addFile 返回 wvalue（只写类型），需序列化后解析成 rvalue 才能读取字段。
+            // rvalue 是零拷贝视图，dump 出的字符串必须在读取期间保持有效。
+            std::string savedDump = saved.dump();
+            crow::json::rvalue savedR = crow::json::load(savedDump);
+            bool ok = savedR && savedR.has("success") && savedR["success"].b();
             if (!ok)
             {
                 std::remove(path.c_str()); // 落库失败不留孤儿文件
                 result["success"] = false;
-                result["message"] = saved.has("message") ? std::string(saved["message"].s()) : "保存文件记录失败";
+                result["message"] = (savedR && savedR.has("message"))
+                    ? std::string(savedR["message"].s()) : "保存文件记录失败";
                 crow::response res(500, result);
                 addCorsHeaders(res);
                 return res;
             }
 
-            int fileId = static_cast<int>(saved["id"].i());
+            int fileId = static_cast<int>(savedR["id"].i());
             result["success"] = true;
             result["id"] = fileId;
             result["name"] = original;
@@ -884,10 +889,13 @@ void setupRoutes(crow::SimpleApp& app, DataBase& db, const std::string& staticDi
         if (!getSession(req, s)) return unauthorizedResponse();
 
         crow::json::wvalue dbres = db.deleteFile(id, s.adminId);
-        bool ok = dbres.has("success") && dbres["success"].b();
+        std::string dbDump = dbres.dump();
+        crow::json::rvalue dbR = crow::json::load(dbDump);
+        bool ok = dbR && dbR.has("success") && dbR["success"].b();
         if (ok)
         {
-            std::string stored = dbres.has("stored_name") ? std::string(dbres["stored_name"].s()) : "";
+            std::string stored = (dbR && dbR.has("stored_name"))
+                ? std::string(dbR["stored_name"].s()) : "";
             // stored_name 由服务端生成，仍做一次路径校验，杜绝意外穿越
             if (!stored.empty() && stored.find('/') == std::string::npos &&
                 stored.find('\\') == std::string::npos)
