@@ -36,8 +36,14 @@ bool isAllowedImageExt(const std::string& filename);
 // 仅用于限流等内存判断，不落库（避免隐私合规负担）。
 std::string getClientIp(const crow::request& req);
 
-// 生成唯一文件名：时间戳 + 原始扩展名
+// 生成唯一文件名：时间戳 + 原始扩展名（旧版扁平命名的兼容函数）
 std::string generateImageName(const std::string& originalName);
+
+// 生成按日期分组的图片相对路径：YYYY/MM/YYYYMMDD-HHMMSS-<随机8位>.<ext>
+std::string generateImageRelPath(const std::string& originalName);
+
+// 校验 /uploads/<path> 的相对路径是否安全（只允许日期子目录与简单文件名）
+bool isSafeUploadRelPath(const std::string& rel);
 
 // 从 multipart part 中提取原始文件名（来自 Content-Disposition）
 std::string getUploadFilename(const crow::multipart::part& p);

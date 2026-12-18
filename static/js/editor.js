@@ -19,6 +19,20 @@ let currentNickname = '';
 // 保存/发布进行中标记：按钮与快捷键可能连续触发，需去重
 let saving = false;
 
+// 剪贴板图片上传中标记，避免两批粘贴的插入位置互相错乱
+let pastingImages = false;
+
+// 剪贴板图片常见 MIME → 扩展名（服务端只收这些格式）
+const PASTE_IMAGE_EXT = {
+    'image/png': 'png',
+    'image/jpeg': 'jpg',
+    'image/jpg': 'jpg',
+    'image/gif': 'gif',
+    'image/webp': 'webp',
+    'image/bmp': 'bmp'
+};
+const PASTE_IMAGE_NAME_RE = /\.(png|jpe?g|gif|webp|bmp)$/i;
+
 // Tab 键插入的缩进宽度（空格）
 const TAB_INDENT = '    ';
 
@@ -400,6 +414,9 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
     });
+
+    // Ctrl/⌘+V 粘贴剪贴板图片：自动上传并插入 Markdown（普通文本粘贴走浏览器原生行为）
+    contentInput.addEventListener('paste', handleEditorPaste);
 
     // 工具按钮的 title 补上快捷键：只写一份在 SHORTCUTS 里，HTML 不手抄
     document.querySelectorAll('[data-shortcut]').forEach((el) => {
@@ -1087,6 +1104,7 @@ const SHORTCUTS = [
     { group: '段落', label: '有序列表', keys: [MOD, 'Shift', '7'], hint: 'ol' },
 
     { group: '编写与提交', label: '代码块', keys: [MOD, 'Shift', 'K'], hint: 'codeblock' },
+    { group: '编写与提交', label: '粘贴剪贴板图片（自动上传）', keys: [MOD, 'V'] },
     { group: '编写与提交', label: '保存草稿', keys: [MOD, 'S'] },
     { group: '编写与提交', label: '发布文章', keys: [MOD, 'Enter'] },
     { group: '编写与提交', label: '撤销 / 重做', keys: [MOD, 'Z / Y'] },
@@ -1487,6 +1505,93 @@ async function uploadImage(file) {
     const data = await res.json();
     if (!data.success) throw new Error(data.message || '上传失败');
     return data.url;
+}
+
+// 剪贴板截图往往没有文件名或扩展名，而服务端按扩展名校验图片格式。
+// 这里按 MIME 补一个安全的文件名；不支持的格式直接跳过，交给原生粘贴处理。
+function normalizeClipboardImage(file) {
+    const name = file.name || '';
+    if (PASTE_IMAGE_NAME_RE.test(name)) return file;
+    const mime = (file.type || '').toLowerCase();
+    const ext = PASTE_IMAGE_EXT[mime];
+    if (!ext) return null;
+    return new File([file], (name || 'clipboard-image') + '.' + ext, { type: mime });
+}
+
+// 正文里 Ctrl/⌘+V：只接管图片，文字/HTML 粘贴保持原生行为
+function handleEditorPaste(e) {
+    if (e.isComposing || e.keyCode === 229) return;
+    const clipboard = e.clipboardData || window.clipboardData;
+    if (!clipboard || !clipboard.items) return;
+
+    const images = [];
+    let unsupported = false;
+    for (const item of clipboard.items) {
+        if (item.kind !== 'file' || (item.type || '').indexOf('image/') !== 0) continue;
+        const raw = item.getAsFile && item.getAsFile();
+        if (!raw) continue;
+        const file = normalizeClipboardImage(raw);
+        if (!file) {
+            unsupported = true;
+            continue;
+        }
+        images.push(file);
+    }
+    if (!images.length) {
+        if (unsupported) showToast('剪贴板图片格式不受支持，仅支持 png / jpg / gif / webp / bmp', 'error');
+        return;
+    }
+
+    e.preventDefault();
+    if (pastingImages) {
+        showToast('上一批图片仍在上传，请稍候再粘贴', 'error');
+        return;
+    }
+    const ta = e.target;
+    const start = ta.selectionStart;
+    const end = ta.selectionEnd;
+    insertPastedImages(images, start, end, ta.value.slice(start, end));
+}
+
+// 逐张上传并按粘贴时的光标位置插入，多张图片依次排开
+async function insertPastedImages(files, start, end, selected) {
+    const ta = contentTextarea();
+    let insertPos = Math.min(start, ta.value.length);
+    let replaceEnd = Math.min(end, ta.value.length);
+    let first = true;
+    let success = 0;
+    const selectedAlt = (selected || '').trim().replace(/[\]\r\n]/g, ' ').slice(0, 80);
+
+    pastingImages = true;
+    showToast('正在上传剪贴板图片…');
+    try {
+        for (const file of files) {
+            try {
+                const url = await uploadImage(file);
+                const alt = (first && selectedAlt) ? selectedAlt : '图片';
+                const markdown = `![${alt}](${url})`;
+
+                pushUndoState();
+                const value = ta.value;
+                const s = Math.min(insertPos, value.length);
+                const t = Math.min(Math.max(replaceEnd, s), value.length);
+                ta.value = value.slice(0, s) + markdown + value.slice(t);
+                insertPos = s + markdown.length;
+                replaceEnd = insertPos;
+
+                ta.focus({ preventScroll: true });
+                ta.setSelectionRange(insertPos, insertPos);
+                updatePreview();
+                success++;
+            } catch (err) {
+                showToast(err.message || '图片上传失败', 'error');
+            }
+            first = false;
+        }
+        if (success) showToast(`已粘贴并上传 ${success} 张图片`);
+    } finally {
+        pastingImages = false;
+    }
 }
 
 // 从登录态读取当前管理员的昵称，并填充只读作者字段

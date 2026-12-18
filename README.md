@@ -46,7 +46,7 @@
 | `src/auth.cpp` | 内存会话（Cookie `blog_session`）、登录态校验 |
 | `src/utils.cpp` | 文件读写、静态目录定位、上传校验、MIME、随机数 |
 
-**特性**：文章 Markdown 编辑与实时预览、代码块高亮、**Mermaid 图表**、专栏/主题双层筛选、草稿箱、隐藏文章、点赞与评论、管理员分级（主管理员可增删管理员）、个人资料与头像上传、主题色与背景自定义。
+**特性**：文章 Markdown 编辑与实时预览（支持 **Ctrl+V 粘贴剪贴板图片并自动上传**）、代码块高亮、**Mermaid 图表**、专栏/主题双层筛选、草稿箱、隐藏文章、点赞与评论、管理员分级（主管理员可增删管理员）、个人资料与头像上传、主题色与背景自定义。
 
 ---
 
@@ -297,13 +297,36 @@ WebBasedCrow/
 
 ### 7.5 上传目录
 
-图片上传保存到 `static/uploads/`，文件存储保存到 `static/files/`（均在首次上传时自动创建）。需保证服务进程对这两个目录**有写权限**：
+图片上传保存到 `static/uploads/`（**按年月分子目录**，见 [7.6](#76-剪贴板图片与保存规则)），文件存储保存到 `static/files/`（均在首次上传时自动创建）。需保证服务进程对这两个目录**有写权限**，且能在 `uploads/` 下创建子目录：
 
 ```bash
 mkdir -p static/uploads static/files && chown -R 运行用户:运行用户 static/uploads static/files
 ```
 
 > `static/uploads/` 与 `static/files/` 已在 `.gitignore` 中，不会入库。文件列表/下载/删除接口均需登录，且只 access 当前账号自己的文件；文件字节放在 `static/files/`，不经静态路由直接暴露。
+
+### 7.6 剪贴板图片与保存规则
+
+在**文章编辑器正文**里按 `Ctrl+V`（macOS 为 `⌘V`）粘贴截图/复制的图片，会自动上传到服务器并在光标处插入 `![图片描述](/uploads/...)`；不需要再点「插入图片 → 上传本地图片」。普通文字粘贴不受影响，仍走浏览器原生行为。
+
+- 支持一次粘贴多张图片，按粘贴时光标位置依次插入；若粘贴前选中了文字，第一段文字会作为第一张图的 alt 文本（最多 80 字）。
+- 仅登录用户可用，格式限 **png / jpg / jpeg / gif / webp / bmp**，单张 **≤ 10MB**。剪贴板截图常没有扩展名，前端会根据 MIME 自动补 `.png` / `.jpg` 等安全文件名。
+
+**磁盘目录规则**（服务端生成，前端无法指定路径）：
+
+```
+static/uploads/
+├── 2026/
+│   └── 12/
+│       └── 20261218-143058-a1b2c3d4.png
+└── <旧版文件>/                      # 历史扁平文件仍可正常访问
+```
+
+- 目录：`uploads/YYYY/MM/`，按**上传当天**分组，避免单目录堆积几万张图。
+- 文件名：`YYYYMMDD-HHMMSS-<8 位随机十六进制>.<小写扩展名>`；随机串避免同秒上传撞名，时间取服务器本地时间。
+- URL：对应为 `/uploads/YYYY/MM/文件名`，例如 `/uploads/2026/12/20261218-143058-a1b2c3d4.png`。
+- 静态访问路由为 `/uploads/<path>`，但只放行「扁平文件名」或「两层日期目录 + 文件名」两种形态，且每段仅允许字母、数字、`-`、`_`、`.`，拒绝 `..`、反斜杠与路径穿越。
+- 备份时直接打包整个 `static/uploads/` 即可（见 [10.2](#102-上传文件备份)）；旧版扁平文件不会被迁移，但读取兼容。
 
 ---
 
@@ -524,7 +547,7 @@ WebBasedCrow/
 │   ├── css/                # style.css（全站样式）、highlight.css
 │   ├── js/                 # auth/header/theme/list/post/editor/admin/profile/login/markdown
 │   │                       # daily-common.js（共用工具）+ daily.js + daily-q.js + daily-question.js
-│   ├── uploads/            # 上传图片（gitignore）
+│   ├── uploads/            # 上传图片（gitignore，按 YYYY/MM 子目录存放）
 │   └── files/              # 文件存储（gitignore，按登录账号隔离）
 ├── tools/                    # 开发辅助脚本
 │   ├── build_preview.py      # 生成 preview*.html 静态预览
@@ -625,8 +648,9 @@ journalctl -u blog --since today | grep -Ei 'Started|Stopping|terminate|gone awa
 
 ### 13.6 图片上传失败
 
-- 目录无写权限：`chown -R 运行用户:运行用户 static/uploads`
-- 超过 10MB 或非图片格式（png/jpg/jpeg/gif/webp/bmp）会被拒绝
+- 目录无写权限（含无法新建 `YYYY/MM` 子目录）：`chown -R 运行用户:运行用户 static/uploads`
+- 超过 10MB 或非图片格式（png/jpg/jpeg/gif/webp/bmp）会被拒绝；Ctrl+V 粘贴的截图若无扩展名，前端会按 MIME 补齐
+- 图片已上传但文章页显示 404：确认 URL 是 `/uploads/YYYY/MM/文件名`，且服务端已按 [9.2](#92-改了-c-源码--需重新编译并重启) 重新编译（新版静态路由支持多级路径）
 - Nginx 若限制了 `client_max_body_size`，需在 nginx 配置里放大：`client_max_body_size 20m;`
 
 ### 13.7 数据库密码进了 Git
@@ -792,7 +816,7 @@ journalctl -u blog.service -n 40 --no-pager | grep 字符集   # 期望 results=
 | POST | `/api/posts/<id>/comments` | 发表评论 / 回复（限流：同 IP 60 秒 5 条、同访客 10 秒 1 条） | 公开 |
 | PUT | `/api/comments/<id>` | `hidden` → 隐藏/显示，仅管理员；`content` → 改内容，作者（30 分钟内）或管理员 | 混合 |
 | DELETE | `/api/comments/<id>` | 删除评论及其回复：管理员任意；匿名访客仅限自己发的 | 混合 |
-| POST | `/api/upload` | 上传图片（multipart，字段 `image`） | 登录 |
+| POST | `/api/upload` | 上传图片（multipart，字段 `image`），保存到 `static/uploads/YYYY/MM/`，返回 `/uploads/YYYY/MM/...`；编辑器 Ctrl+V 粘贴图片走此接口 | 登录 |
 | GET/POST | `/api/files` | 文件存储：列表 / 上传（multipart，字段 `file`，单文件 ≤ 50MB），按登录账号隔离；入口在头像菜单「文件存储」 | 登录 |
 | GET | `/api/files/<id>/download` | 下载文件（强制 `attachment`，保留中文文件名） | 登录 |
 | DELETE | `/api/files/<id>` | 删除文件（同时删除磁盘文件与记录） | 登录 |

@@ -706,11 +706,23 @@ void setupRoutes(crow::SimpleApp& app, DataBase& db, const std::string& staticDi
                 return res;
             }
 
-            std::string uploadDir = staticDir + "/uploads";
+            // 按「年/月」分目录存放，避免单目录文件过多；文件名自带日期时间与随机串
+            std::string relPath = generateImageRelPath(originalName);
+            if (!isSafeUploadRelPath(relPath))
+            {
+                result["success"] = false;
+                result["message"] = "生成图片路径失败";
+                crow::response res(500, result);
+                addCorsHeaders(res);
+                return res;
+            }
+            size_t slash = relPath.find_last_of('/');
+            std::string uploadDir = staticDir + "/uploads/" +
+                (slash == std::string::npos ? "" : relPath.substr(0, slash));
             ensureDir(uploadDir);
 
-            std::string filename = generateImageName(originalName);
-            std::ofstream out(uploadDir + "/" + filename, std::ios::binary);
+            std::string fullPath = staticDir + "/uploads/" + relPath;
+            std::ofstream out(fullPath, std::ios::binary);
             if (!out.is_open())
             {
                 result["success"] = false;
@@ -723,7 +735,8 @@ void setupRoutes(crow::SimpleApp& app, DataBase& db, const std::string& staticDi
             out.close();
 
             result["success"] = true;
-            result["url"] = "/uploads/" + filename;
+            result["url"] = "/uploads/" + relPath;
+            result["path"] = relPath;
             crow::response res(result);
             addCorsHeaders(res);
             return res;
@@ -1557,15 +1570,16 @@ void setupRoutes(crow::SimpleApp& app, DataBase& db, const std::string& staticDi
         return res;
     });
 
-    // 上传的图片
-    CROW_ROUTE(app, "/uploads/<string>")([staticDir](std::string filename){
-        std::string content = readFile(staticDir + "/uploads/" + filename);
+    // 上传的图片：新版在 YYYY/MM/ 子目录，旧版扁平文件也继续可读
+    CROW_ROUTE(app, "/uploads/<path>")([staticDir](std::string relPath){
+        if (!isSafeUploadRelPath(relPath)) return crow::response(404);
+        std::string content = readFile(staticDir + "/uploads/" + relPath);
         if (content.empty())
         {
             return crow::response(404);
         }
         crow::response res(content);
-        res.add_header("Content-Type", mimeTypeFromFilename(filename));
+        res.add_header("Content-Type", mimeTypeFromFilename(relPath));
         res.add_header("Cache-Control", "public, max-age=86400");
         return res;
     });

@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <cctype>
 #include <chrono>
+#include <ctime>
 #include <fstream>
 #include <random>
 #include <sstream>
@@ -60,10 +61,30 @@ std::string getStaticDir()
     return binDir + "/../static";
 }
 
-// 确保目录存在（不存在则创建）
+// 确保目录存在（递归创建，等价于 mkdir -p）
 void ensureDir(const std::string& path)
 {
-    mkdir(path.c_str(), 0755);
+    if (path.empty()) return;
+    std::string cur;
+    size_t start = 0;
+    if (path[0] == '/')
+    {
+        cur = "/";
+        start = 1;
+    }
+    while (start <= path.size())
+    {
+        size_t pos = path.find('/', start);
+        std::string part = path.substr(start, pos == std::string::npos ? std::string::npos : pos - start);
+        if (!part.empty())
+        {
+            if (!cur.empty() && cur.back() != '/') cur += '/';
+            cur += part;
+            mkdir(cur.c_str(), 0755); // 已存在时返回 -1，直接忽略
+        }
+        if (pos == std::string::npos) break;
+        start = pos + 1;
+    }
 }
 
 // 字符串转小写
@@ -149,6 +170,58 @@ std::string generateImageName(const std::string& originalName)
         ext = toLower(originalName.substr(dot));
     auto now = std::chrono::system_clock::now().time_since_epoch().count();
     return std::to_string(now) + ext;
+}
+
+// 生成按日期分组的图片相对路径：YYYY/MM/YYYYMMDD-HHMMSS-<随机8位>.<ext>
+std::string generateImageRelPath(const std::string& originalName)
+{
+    std::string ext = ".png";
+    size_t dot = originalName.find_last_of('.');
+    if (dot != std::string::npos && isAllowedImageExt(originalName))
+        ext = toLower(originalName.substr(dot));
+
+    std::time_t now = std::time(nullptr);
+    std::tm local{};
+#if defined(_WIN32)
+    localtime_s(&local, &now);
+#else
+    localtime_r(&now, &local);
+#endif
+    char stamp[32] = {0};
+    std::strftime(stamp, sizeof(stamp), "%Y/%m/%Y%m%d-%H%M%S", &local);
+
+    return std::string(stamp) + "-" + randomHex(4) + ext;
+}
+
+// 单段路径白名单：字母数字、横线、下划线、点；拒绝以点开头（含 "." 与 ".."）
+static bool isSafePathSegment(const std::string& seg)
+{
+    if (seg.empty() || seg.size() > 180 || seg[0] == '.' || seg == "..") return false;
+    for (unsigned char c : seg)
+    {
+        bool ok = std::isalnum(c) || c == '-' || c == '_' || c == '.';
+        if (!ok) return false;
+    }
+    return true;
+}
+
+// /uploads/<path> 只放行两种形态：旧版扁平文件名，或新版 YYYY/MM/文件名
+bool isSafeUploadRelPath(const std::string& rel)
+{
+    if (rel.empty() || rel.size() > 240 || rel.find('\\') != std::string::npos) return false;
+
+    size_t pos = 0;
+    int parts = 0;
+    while (true)
+    {
+        size_t slash = rel.find('/', pos);
+        std::string seg = rel.substr(pos, slash == std::string::npos ? std::string::npos : slash - pos);
+        if (!isSafePathSegment(seg)) return false;
+        if (++parts > 3) return false;
+        if (slash == std::string::npos) break;
+        pos = slash + 1;
+    }
+    return parts == 1 || parts == 3;
 }
 
 // 从 multipart part 中提取原始文件名（来自 Content-Disposition）
